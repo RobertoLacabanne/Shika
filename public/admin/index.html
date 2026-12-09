@@ -54,6 +54,9 @@
     <div class="corazon"><svg viewBox="0 0 24 24"><use href="#i-corazon"/></svg></div>
     <p>Entrá a tu panel para cargar prendas y manejar la tienda.</p>
     <form id="form-login">
+      <!-- el panel no usa usuario, pero el celular lo pide para guardar la contraseña -->
+      <input type="text" name="username" autocomplete="username" value="Shika" readonly tabindex="-1" aria-hidden="true"
+        style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
       <div class="campo">
         <label for="clave">Contraseña</label>
         <div class="campo-clave">
