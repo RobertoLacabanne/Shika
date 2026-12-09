@@ -78,7 +78,7 @@ if (!items.length) {
           </div>
           <button class="btn btn-tinta btn-bloque" id="confirmar" style="margin-top:var(--e5)" ${items.some((x) => !x.ok) ? "disabled" : ""}>Confirmar pedido</button>
           <p class="msg-error" id="error" role="alert"></p>
-          <div class="nota-pago">${icono("info")}<span>Reservamos tus prendas al confirmar. Después transferís y nos mandás el comprobante por WhatsApp.</span></div>
+          <div class="nota-pago">${icono("info")}<span>Reservamos tus prendas al confirmar${ajustes.cancelarSinPagoHoras !== 0 ? ` por ${ajustes.cancelarSinPagoHoras || 48} horas` : ""}. En ese plazo transferís y nos mandás el comprobante por WhatsApp.</span></div>
         </section>
       </aside>
     </div>`;

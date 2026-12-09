@@ -610,6 +610,11 @@ function vistaDatos() {
             <div class="sufijo" style="max-width:160px"><input class="input num" id="desc-t" inputmode="decimal" placeholder="Ej.: 15" value="${a.descuentoTransferencia ?? ""}"><span>%</span></div>
             <span class="ayuda">Dejalo vacío si todavía no lo definiste. Poné 0 si no hacés descuento.</span>
           </div>
+          <div class="campo">
+            <label for="horas">Plazo para pagar</label>
+            <div class="sufijo" style="max-width:160px"><input class="input num" id="horas" inputmode="numeric" value="${a.cancelarSinPagoHoras ?? 48}"><span>horas</span></div>
+            <span class="ayuda">Si en ese plazo no te llega el pago, el pedido se cancela solo y las prendas vuelven al stock. Poné 0 para cancelarlos siempre a mano.</span>
+          </div>
           <div class="fila">
             <div class="campo"><label for="alias">Alias</label><input class="input" id="alias" maxlength="40" placeholder="Ej.: shika.indumentaria" value="${esc(a.banco.alias)}" autocomplete="off"></div>
             <div class="campo"><label for="cbu">CBU / CVU</label><input class="input num" id="cbu" inputmode="numeric" maxlength="22" placeholder="22 números" value="${esc(a.banco.cbu)}" autocomplete="off"></div>
@@ -686,6 +691,7 @@ function vistaDatos() {
     a.banco = { alias: $("#alias").value.trim(), cbu: $("#cbu").value.replace(/\D/g, ""), titular: $("#titular").value.trim(), entidad: $("#entidad").value.trim() };
     a.whatsapp = $("#wa").value.replace(/\D/g, ""); a.instagram = $("#ig").value.trim().replace(/^@/, ""); a.avisos = $("#avisos").value.trim();
     a.envios = $("#envios").value.trim(); a.retiro = $("#retiro").value.trim();
+    const h = $("#horas").value.trim(); a.cancelarSinPagoHoras = h === "" ? 48 : Number(h);
   };
   const ejemplo = () => {
     leer();
@@ -771,7 +777,14 @@ function pintarPedidos() {
 }
 
 function tarjetaPedido(p) {
-  const [nombreEstado, clase] = ESTADOS[p.estado];
+  let [nombreEstado, clase] = ESTADOS[p.estado];
+  if (p.cancelacionAutomatica && p.estado === "cancelado") nombreEstado = "Cancelado sin pago";
+  const horas = ajustes?.cancelarSinPagoHoras ?? 48;
+  let vence = "";
+  if (p.estado === "pendiente" && horas) {
+    const falta = (new Date(p.creado).getTime() + horas * 3600e3 - Date.now()) / 3600e3;
+    vence = falta > 1 ? `se cancela en ${Math.floor(falta)} h` : "se cancela en menos de 1 h";
+  }
   const fecha = new Date(p.creado).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const unidades = p.items.reduce((a, i) => a + i.cantidad, 0);
   const msg = p.estado === "pendiente"
@@ -780,7 +793,7 @@ function tarjetaPedido(p) {
   return `
   <details class="pedido bloque">
     <summary>
-      <div class="ped-num"><b>${esc(p.numero)}</b><span>${fecha}</span></div>
+      <div class="ped-num"><b>${esc(p.numero)}</b><span>${fecha}${vence ? ` · <em class="vence">${vence}</em>` : ""}</span></div>
       <div class="ped-cli"><b>${esc(p.cliente.nombre)}</b><span>${unidades} prenda${unidades === 1 ? "" : "s"} · ${p.entrega.tipo === "retiro" ? "Retira" : esc(p.entrega.ciudad)}</span></div>
       <b class="ped-total num">${pesos(p.total)}</b>
       <span class="estado ${clase}">${nombreEstado}</span>

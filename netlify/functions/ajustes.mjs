@@ -13,6 +13,9 @@ export default async (req) => {
   const e = (await leerJSON(req)) || {};
   const desc = e.descuentoTransferencia === "" || e.descuentoTransferencia == null ? null : Number(e.descuentoTransferencia);
   if (desc !== null && !(desc >= 0 && desc <= 60)) return error("El descuento por transferencia tiene que estar entre 0 y 60 %.");
+  const horasTxt = e.cancelarSinPagoHoras;
+  const horas = horasTxt === "" || horasTxt == null ? 48 : Number(horasTxt);
+  if (!(horas === 0 || (horas > 0 && horas <= 720))) return error("El plazo para pagar tiene que estar entre 1 y 720 horas (o 0 para no cancelar nunca).");
   const whatsapp = t(e.whatsapp, 20).replace(/\D/g, "");
   if (whatsapp && whatsapp.length < 10) return error("Revisá el WhatsApp: poné el número con código de área, sin el 0 ni el 15.");
   const cbu = t(e.banco?.cbu, 22).replace(/\D/g, "");
@@ -28,6 +31,7 @@ export default async (req) => {
     banco: { alias: t(e.banco?.alias, 40), cbu, titular: t(e.banco?.titular, 80), entidad: t(e.banco?.entidad, 60) },
     avisos: t(e.avisos, 160),
     retiro: t(e.retiro, 200),
+    cancelarSinPagoHoras: horas,
     envios: t(e.envios, 200),
     portada: {
       foto: /^[a-z0-9-]{6,60}$/.test(e.portada?.foto || "") ? e.portada.foto : "",

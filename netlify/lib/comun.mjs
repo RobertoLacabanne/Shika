@@ -73,6 +73,7 @@ export const AJUSTES_BASE = {
   avisos: "",
   retiro: "",
   envios: "",
+  cancelarSinPagoHoras: 48,
   portada: { foto: "", titulo: "", bajada: "" },
   categorias: ["Conjuntos", "Tops", "Calzas", "Bikers", "Shorts", "Remeras", "Buzos y camperas"],
 };

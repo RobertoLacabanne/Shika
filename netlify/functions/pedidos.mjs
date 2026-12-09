@@ -1,23 +1,12 @@
-import { getStore } from "@netlify/blobs";
 import { datos, json, error, leerJSON, autorizado, leerAjustes, precioFinal, conTransferencia } from "../lib/comun.mjs";
 import { randomBytes } from "node:crypto";
+import { pedidosStore, moverStock, cancelarVencidos, horasParaPagar, venceEl } from "../lib/pedidos.mjs";
 
-const pedidos = () => getStore({ name: "pedidos", consistency: "strong" });
+const pedidos = pedidosStore;
 const ESTADOS = ["pendiente", "pagado", "enviado", "entregado", "cancelado"];
 const t = (v, max = 120) => String(v ?? "").trim().slice(0, max);
 
 const leerCatalogo = async () => (await datos().get("catalogo", { type: "json" })) || [];
-
-// Suma o resta stock de los ítems de un pedido (signo -1 descuenta, +1 devuelve)
-async function moverStock(items, signo) {
-  const lista = await leerCatalogo();
-  for (const it of items) {
-    const p = lista.find((x) => x.id === it.id);
-    const talle = p?.talles.find((x) => x.talle === it.talle);
-    if (talle) talle.stock = Math.max(0, talle.stock + signo * it.cantidad);
-  }
-  await datos().setJSON("catalogo", lista);
-}
 
 async function siguienteNumero() {
   const actual = (await datos().get("contador-pedidos", { type: "json" })) || 0;
@@ -27,7 +16,9 @@ async function siguienteNumero() {
 }
 
 // Lo que ve la clienta: sin datos internos
-const publico = (p, ajustes) => ({
+const publico = (p, ajustes, horas) => ({
+  vence: p.estado === "pendiente" ? venceEl(p, horas) : null,
+  cancelacionAutomatica: !!p.cancelacionAutomatica,
   numero: p.numero, creado: p.creado, estado: p.estado, cliente: { nombre: p.cliente.nombre },
   entrega: p.entrega, items: p.items, subtotal: p.subtotal, descuento: p.descuento, total: p.total,
   descuentoPct: p.descuentoPct,
@@ -93,16 +84,23 @@ export default async (req, context) => {
 
   // ── Ver un pedido ──
   if (req.method === "GET" && numero) {
-    const p = await pedidos().get(numero, { type: "json" });
+    let p = await pedidos().get(numero, { type: "json" });
     const clave = new URL(req.url).searchParams.get("k");
     if (!p || (!admin && clave !== p.clave)) return error("No encontramos ese pedido.", 404);
-    return json(admin ? p : publico(p, await leerAjustes()));
+    const ajustes = await leerAjustes();
+    const horas = await horasParaPagar(ajustes);
+    if (p.estado === "pendiente" && horas && new Date(venceEl(p, horas)) < new Date()) {
+      await cancelarVencidos();
+      p = await pedidos().get(numero, { type: "json" });
+    }
+    return json(admin ? p : publico(p, ajustes, horas));
   }
 
   if (!admin) return error("Tenés que entrar al panel.", 401);
 
   // ── Lista para el panel ──
   if (req.method === "GET") {
+    await cancelarVencidos();
     const { blobs } = await pedidos().list();
     const claves = blobs.map((b) => b.key).sort().reverse().slice(0, 300);
     const lista = (await Promise.all(claves.map((k) => pedidos().get(k, { type: "json" })))).filter(Boolean);

@@ -34,7 +34,8 @@ if (!p) {
   const fila = (etq, valor, copiable) => valor ? `
     <div class="dato"><div><span>${etq}</span><b class="${copiable === "num" ? "num" : ""}">${esc(valor)}</b></div>
     ${copiable ? `<button class="copiar" data-valor="${esc(valor)}">${icono("copiar")}Copiar</button>` : ""}</div>` : "";
-  const estados = { pendiente: "", pagado: "¡Ya recibimos tu pago! Estamos preparando tu pedido.", enviado: "Tu pedido ya está en camino.", entregado: "Tu pedido fue entregado. ¡Gracias!", cancelado: "Este pedido fue cancelado." };
+  const venceTxt = p.vence ? new Date(p.vence).toLocaleString("es-AR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+  const estados = { pendiente: "", pagado: "¡Ya recibimos tu pago! Estamos preparando tu pedido.", enviado: "Tu pedido ya está en camino.", entregado: "Tu pedido fue entregado. ¡Gracias!", cancelado: p.cancelacionAutomatica ? "Este pedido se canceló porque no recibimos el pago a tiempo. Si todavía querés las prendas, hacé un pedido nuevo." : "Este pedido fue cancelado." };
 
   cont.innerHTML = `
     <div class="sello"><svg viewBox="0 0 24 24"><use href="#i-corazon"/></svg></div>
@@ -55,6 +56,7 @@ if (!p) {
       <li><b>2</b><span>Mandanos el comprobante por WhatsApp con el botón de abajo.</span></li>
       <li><b>3</b><span>Te confirmamos el pago y coordinamos ${p.entrega.tipo === "retiro" ? "el retiro" : "el envío"}.</span></li>
     </ol>
+    ${venceTxt ? `<div class="nota-pago" style="margin-bottom:var(--e5);text-align:left">${icono("info")}<span>Te reservamos las prendas hasta el <b>${esc(venceTxt)}</b>. Si para entonces no recibimos el comprobante, la reserva se libera.</span></div>` : ""}
     ${wa ? `<a class="btn btn-wa btn-bloque" href="${wa}" target="_blank" rel="noopener">${icono("wa")}Enviar comprobante por WhatsApp</a>` : ""}` : ""}
 
     <section class="bloque detalle-pedido">
