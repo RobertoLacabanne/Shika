@@ -1,13 +1,12 @@
-import { datos, json, error, leerJSON, autorizado, AJUSTES_BASE } from "../lib/comun.mjs";
+import { datos, json, error, leerJSON, autorizado, AJUSTES_BASE, leerAjustes } from "../lib/comun.mjs";
 
 const CLAVE = "ajustes";
 const t = (v, max = 120) => String(v ?? "").trim().slice(0, max);
 
 export default async (req) => {
-  const guardados = (await datos().get(CLAVE, { type: "json" })) || {};
-  const actuales = { ...AJUSTES_BASE, ...guardados, banco: { ...AJUSTES_BASE.banco, ...(guardados.banco || {}) } };
+  const actuales = await leerAjustes();
 
-  if (req.method === "GET") return json(actuales);
+  if (req.method === "GET") return json(actuales, 200, autorizado(req) ? {} : { "cache-control": "public, max-age=30" });
   if (req.method !== "PUT") return error("Método no permitido", 405);
   if (!autorizado(req)) return error("Tenés que entrar al panel.", 401);
 
@@ -28,6 +27,13 @@ export default async (req) => {
     descuentoTransferencia: desc,
     banco: { alias: t(e.banco?.alias, 40), cbu, titular: t(e.banco?.titular, 80), entidad: t(e.banco?.entidad, 60) },
     avisos: t(e.avisos, 160),
+    retiro: t(e.retiro, 200),
+    envios: t(e.envios, 200),
+    portada: {
+      foto: /^[a-z0-9-]{6,60}$/.test(e.portada?.foto || "") ? e.portada.foto : "",
+      titulo: t(e.portada?.titulo, 80),
+      bajada: t(e.portada?.bajada, 160),
+    },
     categorias,
   };
   await datos().setJSON(CLAVE, nuevos);

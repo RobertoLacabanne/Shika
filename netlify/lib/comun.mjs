@@ -71,5 +71,22 @@ export const AJUSTES_BASE = {
   descuentoTransferencia: null,
   banco: { alias: "", cbu: "", titular: "", entidad: "" },
   avisos: "",
+  retiro: "",
+  envios: "",
+  portada: { foto: "", titulo: "", bajada: "" },
   categorias: ["Conjuntos", "Tops", "Calzas", "Bikers", "Shorts", "Remeras", "Buzos y camperas"],
+};
+
+// Precio final de una prenda (con sale si corresponde) y con descuento por transferencia
+export const precioFinal = (p) => (p.sale && p.precioSale ? p.precioSale : p.precio);
+export const conTransferencia = (monto, desc) =>
+  desc ? Math.round(monto * (1 - desc / 100)) : monto;
+
+export const leerAjustes = async () => {
+  const g = (await datos().get("ajustes", { type: "json" })) || {};
+  return {
+    ...AJUSTES_BASE, ...g,
+    banco: { ...AJUSTES_BASE.banco, ...(g.banco || {}) },
+    portada: { ...AJUSTES_BASE.portada, ...(g.portada || {}) },
+  };
 };

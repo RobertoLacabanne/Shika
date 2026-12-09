@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF7F2">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/marca/monograma.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tienda/tienda.css">
+<title>Tu pedido · Indumentaria Shika</title>
+</head>
+<body>
+<main><div class="gracias" id="contenido"><div class="esq" style="height:300px"></div></div></main>
+<script type="module">
+import { $, $$, esc, pesos, foto, icono, montarMarco } from "/tienda/comun.js";
+await montarMarco();
+const q = new URLSearchParams(location.search);
+const cont = $("#contenido");
+const r = await fetch(`/api/pedidos/${encodeURIComponent(q.get("n") || "")}?k=${encodeURIComponent(q.get("k") || "")}`);
+const p = r.ok ? await r.json() : null;
+
+if (!p) {
+  cont.innerHTML = `<div class="vacio-tienda"><img src="/assets/marca/monograma.png" alt=""><h2>No encontramos este pedido</h2><p>Revisá el link o escribinos.</p></div>`;
+} else {
+  const pago = p.pago;
+  const primerNombre = p.cliente.nombre.split(" ")[0];
+  const lineas = p.items.map((i) => `• ${i.cantidad} × ${i.nombre} (talle ${i.talle}${i.color ? `, ${i.color}` : ""})`).join("\n");
+  const msg = `¡Hola Shika! Soy ${p.cliente.nombre}. Hice el pedido ${p.numero} por ${pesos(p.total)}:\n${lineas}\n\nTe mando el comprobante de la transferencia.`;
+  const wa = pago.whatsapp ? `https://wa.me/${pago.whatsapp}?text=${encodeURIComponent(msg)}` : "";
+  const hayBanco = pago.alias || pago.cbu;
+  const fila = (etq, valor, copiable) => valor ? `
+    <div class="dato"><div><span>${etq}</span><b class="${copiable === "num" ? "num" : ""}">${esc(valor)}</b></div>
+    ${copiable ? `<button class="copiar" data-valor="${esc(valor)}">${icono("copiar")}Copiar</button>` : ""}</div>` : "";
+  const estados = { pendiente: "", pagado: "¡Ya recibimos tu pago! Estamos preparando tu pedido.", enviado: "Tu pedido ya está en camino.", entregado: "Tu pedido fue entregado. ¡Gracias!", cancelado: "Este pedido fue cancelado." };
+
+  cont.innerHTML = `
+    <div class="sello"><svg viewBox="0 0 24 24"><use href="#i-corazon"/></svg></div>
+    <span class="versal" style="color:var(--acento-tinta)">Pedido ${esc(p.numero)}</span>
+    <h1 class="display" style="margin-top:var(--e2)">¡Gracias, <em>${esc(primerNombre)}</em>!</h1>
+    <p>${estados[p.estado] || "Tus prendas quedaron reservadas. Para terminar, hacé la transferencia y mandanos el comprobante."}</p>
+
+    ${p.estado === "pendiente" ? `
+    <section class="bloque a-transferir">
+      <div class="total"><span class="versal">Total a transferir</span><b class="num">${pesos(p.total)}</b></div>
+      ${hayBanco ? fila("Alias", pago.alias, "txt") + fila("CBU / CVU", pago.cbu, "num") + fila("Titular", pago.titular) + fila("Banco", pago.entidad)
+        : `<p style="color:var(--suave);padding:var(--e3) 0">Te pasamos los datos para transferir por WhatsApp.</p>`}
+      <button class="copiar" style="margin-top:var(--e3)" data-valor="${p.total}">${icono("copiar")}Copiar monto</button>
+    </section>
+
+    <ol class="pasos-pago">
+      <li><b>1</b><span>Transferí <strong class="num">${pesos(p.total)}</strong> desde tu banco o billetera virtual.</span></li>
+      <li><b>2</b><span>Mandanos el comprobante por WhatsApp con el botón de abajo.</span></li>
+      <li><b>3</b><span>Te confirmamos el pago y coordinamos ${p.entrega.tipo === "retiro" ? "el retiro" : "el envío"}.</span></li>
+    </ol>
+    ${wa ? `<a class="btn btn-wa btn-bloque" href="${wa}" target="_blank" rel="noopener">${icono("wa")}Enviar comprobante por WhatsApp</a>` : ""}` : ""}
+
+    <section class="bloque detalle-pedido">
+      <h2>Detalle</h2>
+      ${p.items.map((i) => `
+        <div class="item" style="grid-template-columns:56px 1fr auto">
+          <img src="${foto(i.foto)}" alt="" style="width:56px">
+          <div><h4 style="font-size:var(--t-md)">${esc(i.nombre)}</h4><div class="det">Talle ${esc(i.talle)}${i.color ? ` · ${esc(i.color)}` : ""} · ${i.cantidad} u.</div></div>
+          <b class="num">${pesos(i.precio * i.cantidad)}</b>
+        </div>`).join("")}
+      <div style="margin-top:var(--e4)">
+        <div class="fila-total"><span>Subtotal</span><b class="num">${pesos(p.subtotal)}</b></div>
+        ${p.descuento ? `<div class="fila-total acento"><span>Descuento por transferencia (${p.descuentoPct}%)</span><b class="num">−${pesos(p.descuento)}</b></div>` : ""}
+        <div class="fila-total grande"><span>Total</span><b class="num">${pesos(p.total)}</b></div>
+        <div class="fila-total"><span>Entrega</span><span>${p.entrega.tipo === "retiro" ? `Retiro · ${esc(p.entrega.detalle)}` : `${esc(p.entrega.direccion)}, ${esc(p.entrega.ciudad)} (${esc(p.entrega.provincia)})`}</span></div>
+      </div>
+    </section>
+    <p style="margin-top:var(--e5);font-size:var(--t-sm);color:var(--tenue)">Guardá este link para volver a ver tu pedido.</p>
+    <a class="link" href="/tienda.html" style="display:inline-block;margin-top:var(--e3)">Seguir mirando la tienda</a>`;
+
+  $$(".copiar").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.valor); } catch {}
+    const antes = b.innerHTML; b.classList.add("ok"); b.innerHTML = `${icono("check")}Copiado`;
+    setTimeout(() => { b.classList.remove("ok"); b.innerHTML = antes; }, 1800);
+  }));
+}
+</script>
+</body>
+</html>

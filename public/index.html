@@ -2,34 +2,95 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Indumentaria Shika · Muy pronto</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF7F2">
 <link rel="icon" href="/assets/marca/monograma.png">
+<link rel="apple-touch-icon" href="/assets/marca/logo-shika.jpg">
+<meta property="og:image" content="/assets/marca/logo-shika.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=DM+Sans:opsz,wght@9..40,400..600&display=swap" rel="stylesheet">
-<style>
-  :root{--fondo:#FAF7F2;--tinta:#1A1716;--suave:#6E655E;--acento:#B4806C;--borde:#D8CFC3;--acento-suave:#F4E7E1}
-  *{box-sizing:border-box;margin:0}
-  body{min-height:100dvh;display:grid;place-items:center;padding:32px;font-family:"DM Sans",system-ui,sans-serif;color:var(--tinta);text-align:center;
-    background:radial-gradient(60% 50% at 50% 0%,var(--acento-suave),transparent 70%),var(--fondo)}
-  img.mono{height:120px;margin:0 auto}
-  img.firma{height:38px;margin:20px auto 0}
-  .corazon{display:flex;align-items:center;gap:12px;color:var(--acento);width:220px;margin:24px auto}
-  .corazon::before,.corazon::after{content:"";height:1px;flex:1;background:var(--borde)}
-  .corazon svg{width:12px;height:12px;fill:currentColor}
-  h1{font-family:"Bodoni Moda",serif;font-weight:500;font-size:clamp(28px,6vw,40px);line-height:1.15}
-  h1 em{color:#8A5644}
-  p{color:var(--suave);margin-top:10px;font-size:15px}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tienda/tienda.css">
+<title>Indumentaria Shika · Ropa deportiva</title>
+<meta name="description" content="Indumentaria Shika: ropa deportiva. Comprá online y pagá por transferencia.">
 </head>
 <body>
-  <main>
-    <img class="mono" src="/assets/marca/monograma.png" alt="">
-    <img class="firma" src="/assets/marca/firma.png" alt="Indumentaria Shika">
-    <div class="corazon"><svg viewBox="0 0 24 24"><path d="M12 20.5s-8-4.7-8-11A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9c0 6.3-8 11-8 11Z"/></svg></div>
-    <h1>La tienda online <em>abre muy pronto</em></h1>
-    <p>Estamos preparando todo para que compres tu ropa deportiva desde acá.</p>
-  </main>
+<main id="inicio"></main>
+<script type="module">
+import { $, $$, esc, pesos, foto, icono, montarMarco, tarjeta, animarAparicion, esqueletos, urlCategoria, hayStock } from "/tienda/comun.js";
+const main = $("#inicio");
+main.innerHTML = `<section class="seccion"><div class="contenedor"><div class="grilla">${esqueletos(4)}</div></div></section>`;
+const { productos, ajustes } = await montarMarco();
+const d = ajustes.descuentoTransferencia;
+const pt = ajustes.portada || {};
+const titulo = pt.titulo || "Hecha para *moverte*";
+const tituloHTML = esc(titulo).replace(/\*(.+?)\*/g, "<em>$1</em>");
+const bajada = pt.bajada || "Ropa deportiva de Indumentaria Shika.";
+
+// orden: destacadas primero, después lo más nuevo
+const disponibles = productos.filter(hayStock);
+const nuevos = productos.filter((p) => p.nuevo).slice(0, 8);
+const destacadas = productos.filter((p) => p.destacada).slice(0, 8);
+const sale = productos.filter((p) => p.sale).slice(0, 4);
+const paraCollage = [...destacadas, ...nuevos, ...disponibles].filter((p, i, a) => a.indexOf(p) === i).slice(0, 3);
+
+const hero = pt.foto ? `
+  <section class="hero">
+    <img src="${foto(pt.foto)}" alt="" fetchpriority="high">
+    <div class="texto"><div class="contenedor">
+      <h1 class="display">${tituloHTML}</h1>
+      <p>${esc(bajada)}</p>
+      <a class="btn btn-claro" href="/tienda.html">Ver la colección</a>
+    </div></div>
+  </section>` : `
+  <section class="hero-ed">
+    <div class="contenedor">
+      <div>
+        <span class="versal">Indumentaria Shika · Ropa deportiva</span>
+        <h1 class="display">${tituloHTML}</h1>
+        <p>${esc(bajada)}</p>
+        ${productos.length ? '<a class="btn btn-tinta" href="/tienda.html">Ver la colección</a>' : ""}
+      </div>
+      <div class="collage${paraCollage.length ? "" : " vacio"}">
+        <img class="mono-gigante" src="/assets/marca/monograma.png" alt="">
+        ${paraCollage.map((p, i) => `<a class="c c${i + 1}" href="/producto.html?p=${p.slug}-${p.id}"><img src="${foto(p.fotos[0])}" alt="${esc(p.nombre)}"></a>`).join("")}
+      </div>
+    </div>
+  </section>`;
+
+const beneficios = [
+  d ? ["banco", `${d}% off pagando con transferencia`, "Sin intermediarios ni recargos"] : ["banco", "Pagás por transferencia", "Sin intermediarios ni recargos"],
+  ajustes.envios ? ["camion", "Envíos", ajustes.envios] : null,
+  ajustes.whatsapp ? ["chat", "Te atendemos por WhatsApp", "Consultas, talles y envíos"] : null,
+].filter(Boolean);
+
+const seccion = (sup, tit, lista, link) => lista.length ? `
+  <section class="seccion"><div class="contenedor">
+    <div class="seccion-tit"><div><span class="versal">${sup}</span><h2 class="display">${tit}</h2></div>${link ? `<a class="link" href="${link}">Ver todo</a>` : ""}</div>
+    <div class="grilla">${lista.map((p) => tarjeta(p, ajustes)).join("")}</div>
+  </div></section>` : "";
+
+const cats = ajustes.categorias.map((c) => ({ c, p: productos.filter((p) => p.categoria === c) })).filter((x) => x.p.length);
+
+main.innerHTML = hero +
+  (productos.length ? `<div class="beneficios"><div class="contenedor">${beneficios.map(([i, b, s]) => `<div class="benef">${icono(i)}<div><b>${esc(b)}</b><span>${esc(s)}</span></div></div>`).join("")}</div></div>` : "") +
+  seccion("Recién llegados", "Nuevos <em>ingresos</em>", nuevos, "/tienda.html") +
+  (cats.length > 1 ? `<section class="seccion" style="padding-top:0"><div class="contenedor">
+     <div class="seccion-tit"><div><span class="versal">Elegí por</span><h2 class="display">Categorías</h2></div></div>
+     <div class="cats ${cats.slice(0, 8).length % 3 === 0 && cats.length <= 6 ? "c3" : "c4"}">${cats.slice(0, 8).map(({ c, p }) => `<a class="cat-tile aparece" href="${urlCategoria(c)}"><img src="${foto(p[0].fotos[0])}" alt="" loading="lazy"><span>${esc(c)}<small>${p.length} prenda${p.length === 1 ? "" : "s"}</small></span></a>`).join("")}</div>
+   </div></section>` : "") +
+  seccion("Las favoritas", "Destacadas", destacadas.filter((p) => !nuevos.includes(p)).length ? destacadas : [], "") +
+  seccion("Precios especiales", "<em>Sale</em>", sale, "/tienda.html?c=sale") +
+  (!nuevos.length && productos.length ? seccion("La colección", "Toda la <em>tienda</em>", productos.slice(0, 8), "/tienda.html") : "") +
+  (productos.length ? `<section class="seccion como"><div class="contenedor">
+     <div class="seccion-tit"><div><span class="versal">Simple y directo</span><h2 class="display">Cómo <em>comprar</em></h2></div></div>
+     <div class="pasos">
+       <div class="paso"><h3>Elegís tus prendas</h3><p>Sumalas al carrito con tu talle y completá tus datos de entrega.</p></div>
+       <div class="paso"><h3>Transferís</h3><p>Al confirmar te mostramos el alias y el CBU${d ? `, con el ${d}% de descuento ya aplicado` : ""}.</p></div>
+       <div class="paso"><h3>Mandás el comprobante</h3><p>Por WhatsApp, con un toque. Te confirmamos y coordinamos el envío.</p></div>
+     </div>
+   </div></section>` : `<section class="seccion"><div class="contenedor vacio-tienda"><img src="/assets/marca/monograma.png" alt=""><h2>La tienda abre muy pronto</h2><p>Estamos cargando la colección. Volvé en unos días.</p></div></section>`);
+animarAparicion();
+</script>
 </body>
 </html>

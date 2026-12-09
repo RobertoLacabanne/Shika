@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF7F2">
+<link rel="icon" href="/assets/marca/monograma.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tienda/tienda.css">
+<title>Tienda · Indumentaria Shika</title>
+</head>
+<body>
+<main>
+  <div class="contenedor">
+    <div class="cat-cab"><span class="versal" style="color:var(--acento-tinta)">Indumentaria Shika</span><h1 class="display" id="titulo">La <em>colección</em></h1><p id="cuenta">&nbsp;</p></div>
+    <div class="barra-filtros">
+      <nav class="chips" id="chips" aria-label="Categorías"></nav>
+      <select class="orden" id="orden" aria-label="Ordenar">
+        <option value="nuevo">Lo más nuevo</option>
+        <option value="menor">Menor precio</option>
+        <option value="mayor">Mayor precio</option>
+      </select>
+    </div>
+    <div class="grilla" id="grilla"></div>
+    <div style="height:var(--e8)"></div>
+  </div>
+</main>
+<script type="module">
+import { $, esc, montarMarco, tarjeta, animarAparicion, esqueletos, urlCategoria, precioFinal, hayStock } from "/tienda/comun.js";
+const c = new URLSearchParams(location.search).get("c") || "";
+$("#grilla").innerHTML = esqueletos(8);
+const { productos, ajustes } = await montarMarco({ actual: c || "todo" });
+
+const cats = ajustes.categorias.filter((x) => productos.some((p) => p.categoria === x));
+const haySale = productos.some((p) => p.sale);
+const titulo = c === "sale" ? "<em>Sale</em>" : c ? esc(c) : "La <em>colección</em>";
+$("#titulo").innerHTML = titulo;
+document.title = `${c === "sale" ? "Sale" : c || "Tienda"} · Indumentaria Shika`;
+$("#chips").innerHTML =
+  `<a class="chip" href="/tienda.html" ${!c ? 'aria-current="page"' : ""}>Todo</a>` +
+  cats.map((x) => `<a class="chip" href="${urlCategoria(x)}" ${c === x ? 'aria-current="page"' : ""}>${esc(x)}</a>`).join("") +
+  (haySale ? `<a class="chip" href="/tienda.html?c=sale" ${c === "sale" ? 'aria-current="page"' : ""}>Sale</a>` : "");
+
+const base = productos.filter((p) => (c === "sale" ? p.sale : !c || p.categoria === c));
+function pintar() {
+  const o = $("#orden").value;
+  const lista = [...base].sort((a, b) =>
+    // las agotadas siempre al final
+    (hayStock(b) - hayStock(a)) ||
+    (o === "menor" ? precioFinal(a) - precioFinal(b) : o === "mayor" ? precioFinal(b) - precioFinal(a) : (b.destacada - a.destacada) || b.creada.localeCompare(a.creada)));
+  $("#cuenta").textContent = `${lista.length} prenda${lista.length === 1 ? "" : "s"}`;
+  $("#grilla").innerHTML = lista.length ? lista.map((p) => tarjeta(p, ajustes)).join("")
+    : `<div class="vacio-tienda" style="grid-column:1/-1"><img src="/assets/marca/monograma.png" alt=""><h2>No hay prendas acá todavía</h2><p>Mirá el resto de la colección.</p><br><a class="btn btn-borde" href="/tienda.html">Ver todo</a></div>`;
+  animarAparicion();
+}
+$("#orden").addEventListener("change", pintar);
+pintar();
+</script>
+</body>
+</html>

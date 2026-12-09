@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF7F2">
+<link rel="icon" href="/assets/marca/monograma.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tienda/tienda.css">
+<title>Indumentaria Shika</title>
+</head>
+<body>
+<main><div class="contenedor" id="contenido">
+  <div class="prod" style="padding-top:var(--e6)"><div class="esq" style="aspect-ratio:4/5"></div><div><div class="esq" style="height:40px;width:70%"></div><div class="esq" style="height:24px;width:30%;margin-top:16px"></div></div></div>
+</div></main>
+<script type="module">
+import { $, $$, esc, pesos, foto, icono, montarMarco, tarjeta, animarAparicion, urlCategoria, precioFinal, conTransf, carrito, abrirCarrito, avisar, hayStock } from "/tienda/comun.js";
+
+const ref = new URLSearchParams(location.search).get("p") || "";
+const id = ref.split("-").pop();
+const { productos, ajustes } = await montarMarco();
+const p = productos.find((x) => x.id === id) || productos.find((x) => x.slug === ref);
+const cont = $("#contenido");
+
+if (!p) {
+  cont.innerHTML = `<div class="vacio-tienda"><img src="/assets/marca/monograma.png" alt=""><h2>No encontramos esta prenda</h2><p>Puede que ya no esté disponible.</p><br><a class="btn btn-borde" href="/tienda.html">Ver la tienda</a></div>`;
+} else {
+  document.title = `${p.nombre} · Indumentaria Shika`;
+  const d = ajustes.descuentoTransferencia;
+  const final = precioFinal(p);
+  const agotada = !hayStock(p);
+  let talle = p.talles.filter((t) => t.stock > 0).length === 1 ? p.talles.find((t) => t.stock > 0).talle : null;
+  let color = p.colores.length === 1 ? p.colores[0].nombre : null;
+  let cantidad = 1;
+
+  cont.innerHTML = `
+    <nav class="miga" aria-label="Estás en"><a href="/">Inicio</a><span>/</span><a href="${urlCategoria(p.categoria)}">${esc(p.categoria)}</a><span>/</span><span>${esc(p.nombre)}</span></nav>
+    <div class="prod">
+      <div class="galeria">
+        <div class="minis">${p.fotos.map((f, i) => `<button data-i="${i}" ${i === 0 ? 'aria-current="true"' : ""} aria-label="Foto ${i + 1}"><img src="${foto(f)}" alt=""></button>`).join("")}</div>
+        <div>
+          <div class="tira" id="tira">${p.fotos.map((f, i) => `<img src="${foto(f)}" alt="${esc(p.nombre)} · foto ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join("")}</div>
+          ${p.fotos.length > 1 ? `<div class="puntos">${p.fotos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}
+        </div>
+      </div>
+      <div class="ficha">
+        <span class="versal cat">${esc(p.categoria)}${p.nuevo ? " · Nuevo ingreso" : ""}</span>
+        <h1 class="display">${esc(p.nombre)}</h1>
+        <div class="precios"><span class="precio num">${pesos(final)}</span>${p.sale && p.precioSale ? `<span class="tachado num">${pesos(p.precio)}</span>` : ""}</div>
+        ${d ? `<div class="caja-transf">${icono("banco")}<span><b class="num">${pesos(conTransf(final, d))}</b> pagando con transferencia · ${d}% off</span></div>` : `<div style="height:var(--e4)"></div>`}
+
+        ${p.colores.length ? `
+          <div class="opcion-tit"><span class="versal">Color</span><span class="elegido" id="color-elegido">${esc(color || "Elegí uno")}</span></div>
+          <div class="colores">${p.colores.map((c) => `<button class="color-btn" style="--c:${esc(c.hex)}" data-color="${esc(c.nombre)}" aria-pressed="${color === c.nombre}" aria-label="${esc(c.nombre)}" title="${esc(c.nombre)}"></button>`).join("")}</div>` : ""}
+
+        <div class="opcion-tit"><span class="versal">Talle</span><span class="elegido" id="talle-elegido">${esc(talle || "Elegí uno")}</span></div>
+        <div class="talles">${p.talles.map((t) => `<button class="talle-btn" data-talle="${esc(t.talle)}" aria-pressed="${talle === t.talle}" ${t.stock ? "" : "disabled"}>${esc(t.talle)}</button>`).join("")}</div>
+        <p class="quedan" id="quedan"></p>
+
+        <div class="comprar">
+          <span class="cantidad"><button id="menos" aria-label="Restar">${icono("menos")}</button><output class="num" id="cant">1</output><button id="mas" aria-label="Sumar">${icono("mas")}</button></span>
+          <button class="btn btn-tinta" id="agregar" ${agotada ? "disabled" : ""}>${agotada ? "Agotado" : "Agregar al carrito"}</button>
+        </div>
+
+        ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ""}
+        <div style="margin-top:var(--e5)">
+          <details class="acordeon"><summary>Cómo pagar ${icono("mas")}</summary><p>Pagás por transferencia bancaria${d ? ` con ${d}% de descuento` : ""}. Al confirmar el pedido te mostramos el alias y el CBU, y nos mandás el comprobante por WhatsApp.</p></details>
+          <details class="acordeon"><summary>Envíos ${icono("mas")}</summary><p>${esc(ajustes.envios || "Coordinamos el envío por WhatsApp después de confirmar tu pago.")}${ajustes.retiro ? ` También podés retirar: ${esc(ajustes.retiro)}.` : ""}</p></details>
+          ${ajustes.whatsapp ? `<details class="acordeon"><summary>¿Dudas con el talle? ${icono("mas")}</summary><p>Escribinos por <a class="link" href="https://wa.me/${esc(ajustes.whatsapp)}?text=${encodeURIComponent(`¡Hola! Tengo una consulta sobre ${p.nombre}`)}" target="_blank" rel="noopener">WhatsApp</a> y te ayudamos a elegir.</p></details>` : ""}
+        </div>
+      </div>
+    </div>
+    <div id="relacionados"></div>`;
+
+  // galería
+  const tira = $("#tira");
+  $$(".minis button").forEach((b) => b.addEventListener("click", () => tira.scrollTo({ left: tira.clientWidth * +b.dataset.i, behavior: "smooth" })));
+  tira.addEventListener("scroll", () => {
+    const i = Math.round(tira.scrollLeft / tira.clientWidth);
+    $$(".minis button").forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    $$(".puntos i").forEach((x, j) => x.classList.toggle("on", j === i));
+  }, { passive: true });
+
+  const stockDe = () => p.talles.find((t) => t.talle === talle)?.stock || 0;
+  const pintarQuedan = () => {
+    const s = stockDe();
+    $("#quedan").textContent = talle && s <= 3 ? `¡Quedan ${s === 1 ? "solo 1" : s}!` : "";
+    if (cantidad > s && s) { cantidad = s; $("#cant").textContent = s; }
+  };
+  $$(".talle-btn").forEach((b) => b.addEventListener("click", () => {
+    talle = b.dataset.talle;
+    $$(".talle-btn").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    $("#talle-elegido").textContent = talle; pintarQuedan();
+  }));
+  $$(".color-btn").forEach((b) => b.addEventListener("click", () => {
+    color = b.dataset.color;
+    $$(".color-btn").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    $("#color-elegido").textContent = color;
+  }));
+  $("#menos").addEventListener("click", () => { cantidad = Math.max(1, cantidad - 1); $("#cant").textContent = cantidad; });
+  $("#mas").addEventListener("click", () => {
+    const tope = talle ? stockDe() : 20;
+    if (cantidad >= tope) return avisar(`De ese talle quedan ${tope}.`, "error");
+    cantidad++; $("#cant").textContent = cantidad;
+  });
+  pintarQuedan();
+
+  $("#agregar").addEventListener("click", () => {
+    if (p.colores.length && !color) { avisar("Elegí un color.", "error"); return $(".color-btn").focus(); }
+    if (!talle) { avisar("Elegí tu talle.", "error"); return $(".talle-btn:not(:disabled)").focus(); }
+    const enCarrito = carrito.leer().filter((x) => x.id === p.id && x.talle === talle).reduce((a, x) => a + x.cantidad, 0);
+    if (enCarrito + cantidad > stockDe()) return avisar(`Ya tenés ${enCarrito} en el carrito y quedan ${stockDe()} de ese talle.`, "error");
+    carrito.agregar({ id: p.id, nombre: p.nombre, talle, color: color || "", cantidad, foto: p.fotos[0] || "" });
+    abrirCarrito();
+  });
+
+  const rel = productos.filter((x) => x.id !== p.id && x.categoria === p.categoria && hayStock(x)).slice(0, 4);
+  const mas = rel.length < 4 ? productos.filter((x) => x.id !== p.id && !rel.includes(x) && hayStock(x)).slice(0, 4 - rel.length) : [];
+  const todos = [...rel, ...mas];
+  if (todos.length) {
+    $("#relacionados").innerHTML = `<section class="seccion" style="padding-top:0"><div class="seccion-tit"><div><span class="versal" style="color:var(--acento-tinta)">Para combinar</span><h2 class="display">También te puede <em>gustar</em></h2></div></div><div class="grilla">${todos.map((x) => tarjeta(x, ajustes)).join("")}</div></section>`;
+    animarAparicion();
+  }
+}
+</script>
+</body>
+</html>

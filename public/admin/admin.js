@@ -95,7 +95,7 @@ async function cargarDatos() {
 async function entrar() {
   $("#login").hidden = true; $("#panel").hidden = false;
   app.innerHTML = `<div class="prendas">${'<div class="esqueleto esq-prenda"></div>'.repeat(4)}</div>`;
-  try { await cargarDatos(); } catch (e) { avisar(e.message, "error"); }
+  try { await cargarDatos(); cargarPedidos().catch(() => {}); } catch (e) { avisar(e.message, "error"); }
   if (!location.hash) location.hash = "#/prendas"; else ruta();
 }
 
@@ -122,8 +122,8 @@ async function ruta() {
   if (seccion === "nueva") return vistaEditar(null);
   if (seccion === "prenda") return vistaEditar(id);
   if (seccion === "datos") return vistaDatos();
-  if (seccion === "pedidos") return vistaProximamente("pedidos");
-  if (seccion === "portada") return vistaProximamente("portada");
+  if (seccion === "pedidos") return vistaPedidos();
+  if (seccion === "portada") return vistaPortada();
   return vistaPrendas();
 }
 
@@ -457,13 +457,13 @@ function moverFoto(de, a) {
 }
 
 // Recorta al centro en 4:5 y achica a 1200×1500 como máximo
-async function prepararFoto(archivo) {
+async function prepararFoto(archivo, { recortar = true, max = 1200 } = {}) {
   const bmp = await createImageBitmap(archivo, { imageOrientation: "from-image" });
-  const ratio = 4 / 5;
+  const ratio = recortar ? 4 / 5 : bmp.width / bmp.height;
   let sw = bmp.width, sh = bmp.height;
   if (sw / sh > ratio) sw = Math.round(sh * ratio); else sh = Math.round(sw / ratio);
   const sx = Math.round((bmp.width - sw) / 2), sy = Math.round((bmp.height - sh) / 2);
-  const ancho = Math.min(1200, sw), alto = Math.round(ancho / ratio);
+  const ancho = Math.min(max, sw), alto = Math.round(ancho / ratio);
   const lienzo = document.createElement("canvas");
   lienzo.width = ancho; lienzo.height = alto;
   const ctx = lienzo.getContext("2d");
@@ -636,7 +636,21 @@ function vistaDatos() {
         </section>
 
         <section class="bloque">
-          <div class="bloque-tit"><span class="n">iii.</span><h2>Barra de avisos</h2><p>La franja de arriba de la tienda</p></div>
+          <div class="bloque-tit"><span class="n">iii.</span><h2>Entregas</h2></div>
+          <div class="campo">
+            <label for="envios">Cómo hacés los envíos</label>
+            <input class="input" id="envios" maxlength="200" placeholder="Ej.: Enviamos a todo el país por Correo Argentino" value="${esc(a.envios)}">
+            <span class="ayuda">Se muestra en la tienda y al finalizar la compra. Vacío = “te pasamos el costo por WhatsApp”.</span>
+          </div>
+          <div class="campo">
+            <label for="retiro">Retiro en persona</label>
+            <input class="input" id="retiro" maxlength="200" placeholder="Ej.: Zona centro de Paraná, coordinamos día y hora" value="${esc(a.retiro)}">
+            <span class="ayuda">Si lo dejás vacío, la opción de retirar no aparece.</span>
+          </div>
+        </section>
+
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">iv.</span><h2>Barra de avisos</h2><p>La franja de arriba de la tienda</p></div>
           <div class="campo">
             <label for="avisos">Texto</label>
             <input class="input" id="avisos" maxlength="160" placeholder="Ej.: Envíos a todo el país · Descuento pagando con transferencia" value="${esc(a.avisos)}">
@@ -645,7 +659,7 @@ function vistaDatos() {
         </section>
 
         <section class="bloque">
-          <div class="bloque-tit"><span class="n">iv.</span><h2>Categorías</h2><p>El orden es el del menú</p></div>
+          <div class="bloque-tit"><span class="n">v.</span><h2>Categorías</h2><p>El orden es el del menú</p></div>
           <div class="chips-editables" id="cats"></div>
           <div class="agregar-inline">
             <input class="input" id="cat-add" placeholder="Nueva categoría" maxlength="40">
@@ -671,6 +685,7 @@ function vistaDatos() {
     a.descuentoTransferencia = v === "" ? null : Number(v);
     a.banco = { alias: $("#alias").value.trim(), cbu: $("#cbu").value.replace(/\D/g, ""), titular: $("#titular").value.trim(), entidad: $("#entidad").value.trim() };
     a.whatsapp = $("#wa").value.replace(/\D/g, ""); a.instagram = $("#ig").value.trim().replace(/^@/, ""); a.avisos = $("#avisos").value.trim();
+    a.envios = $("#envios").value.trim(); a.retiro = $("#retiro").value.trim();
   };
   const ejemplo = () => {
     leer();
@@ -699,22 +714,181 @@ function vistaDatos() {
   });
 }
 
-// ───────── Secciones que llegan con la tienda ─────────
-function vistaProximamente(cual) {
-  document.body.dataset.vista = cual;
-  const textos = {
-    pedidos: ["Pedidos", "Acá van a caer los pedidos", "Cuando abramos la tienda, cada compra aparece acá como “pendiente de pago” hasta que te llegue el comprobante por WhatsApp."],
-    portada: ["Portada", "La portada se arma con la tienda", "Vas a poder cambiar las fotos grandes de inicio y elegir qué se muestra primero. Por ahora, cargá tus prendas."],
-  }[cual];
-  app.innerHTML = `
-    <div class="cabecera"><div><h1>${textos[0]}</h1></div></div>
-    <div class="vacio">
-      <img src="/assets/marca/monograma.png" alt="">
-      <h2>${textos[1]}</h2>
+// ───────── Vista: pedidos ─────────
+const ESTADOS = {
+  pendiente: ["Esperando pago", "poco"],
+  pagado: ["Pagado", "ok"],
+  enviado: ["Enviado", "ok"],
+  entregado: ["Entregado", "ok"],
+  cancelado: ["Cancelado", "cero"],
+};
+let pedidos = null;
+let filtroPedidos = "pendiente";
+
+const telWa = (t) => {
+  let d = String(t || "").replace(/\D/g, "");
+  if (d.startsWith("54")) return d;
+  d = d.replace(/^0/, "");
+  return "549" + d.replace(/^(\d{2,4})15/, "$1");
+};
+
+async function cargarPedidos() {
+  pedidos = await api("/api/pedidos");
+  const pend = pedidos.filter((p) => p.estado === "pendiente").length;
+  $$('[data-sec="pedidos"]').forEach((a) => {
+    a.querySelector(".cuenta")?.remove();
+    if (pend) a.insertAdjacentHTML("beforeend", `<span class="cuenta num">${pend}</span>`);
+  });
+}
+
+async function vistaPedidos() {
+  document.body.dataset.vista = "pedidos";
+  app.innerHTML = `<div class="cabecera"><div><h1>Tus <em>pedidos</em></h1><p>&nbsp;</p></div></div><div class="esqueleto" style="height:120px"></div><div class="esqueleto" style="height:120px;margin-top:12px"></div>`;
+  try { await cargarPedidos(); } catch (e) { return avisar(e.message, "error"); }
+  pintarPedidos();
+}
+
+function pintarPedidos() {
+  if (!pedidos.length) {
+    app.innerHTML = `
+      <div class="cabecera"><div><h1>Tus <em>pedidos</em></h1></div></div>
+      <div class="vacio"><img src="/assets/marca/monograma.png" alt=""><h2>Todavía no hay pedidos</h2>
       <div class="corazon"><svg viewBox="0 0 24 24"><use href="#i-corazon"/></svg></div>
-      <p>${textos[2]}</p>
-      <a class="btn btn-borde" href="#/prendas">Ir a mis prendas</a>
+      <p>Cuando alguien compre en la tienda, el pedido aparece acá como “esperando pago” hasta que te llegue el comprobante.</p>
+      <a class="btn btn-borde" href="/" target="_blank" rel="noopener">Ver la tienda</a></div>`;
+    return;
+  }
+  const filtros = [["pendiente", "Esperando pago"], ["pagado", "Pagados"], ["enviado", "Enviados"], ["entregado", "Entregados"], ["cancelado", "Cancelados"], ["todos", "Todos"]];
+  const lista = pedidos.filter((p) => filtroPedidos === "todos" || p.estado === filtroPedidos);
+  const porCobrar = pedidos.filter((p) => p.estado === "pendiente").reduce((a, p) => a + p.total, 0);
+  app.innerHTML = `
+    <div class="cabecera"><div><h1>Tus <em>pedidos</em></h1>
+      <p class="num">${pedidos.length} en total${porCobrar ? ` · ${pesos(porCobrar)} por cobrar` : ""}</p></div></div>
+    <div class="filtros">${filtros.map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${filtroPedidos === k}">${n} <b class="num">${k === "todos" ? pedidos.length : pedidos.filter((p) => p.estado === k).length}</b></button>`).join("")}</div>
+    <div class="pedidos">${lista.length ? lista.map(tarjetaPedido).join("") : `<p class="sin-resultados">No hay pedidos en este estado.</p>`}</div>`;
+  $$(".filtros .chip").forEach((c) => c.addEventListener("click", () => { filtroPedidos = c.dataset.f; pintarPedidos(); }));
+  $$(".pedido select").forEach((sel) => sel.addEventListener("change", () => cambiarEstado(sel.dataset.n, sel.value, sel)));
+}
+
+function tarjetaPedido(p) {
+  const [nombreEstado, clase] = ESTADOS[p.estado];
+  const fecha = new Date(p.creado).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const unidades = p.items.reduce((a, i) => a + i.cantidad, 0);
+  const msg = p.estado === "pendiente"
+    ? `¡Hola ${p.cliente.nombre.split(" ")[0]}! Te escribo de Shika por tu pedido ${p.numero} de ${pesos(p.total)}.`
+    : `¡Hola ${p.cliente.nombre.split(" ")[0]}! Te escribo de Shika por tu pedido ${p.numero}.`;
+  return `
+  <details class="pedido bloque">
+    <summary>
+      <div class="ped-num"><b>${esc(p.numero)}</b><span>${fecha}</span></div>
+      <div class="ped-cli"><b>${esc(p.cliente.nombre)}</b><span>${unidades} prenda${unidades === 1 ? "" : "s"} · ${p.entrega.tipo === "retiro" ? "Retira" : esc(p.entrega.ciudad)}</span></div>
+      <b class="ped-total num">${pesos(p.total)}</b>
+      <span class="estado ${clase}">${nombreEstado}</span>
+    </summary>
+    <div class="ped-detalle">
+      <div>
+        ${p.items.map((i) => `<div class="ped-item"><img src="${i.foto ? fotoUrl(i.foto) : "/assets/marca/monograma.png"}" alt=""><div><b>${esc(i.nombre)}</b><span>Talle ${esc(i.talle)}${i.color ? ` · ${esc(i.color)}` : ""} · ${i.cantidad} u. · ${pesos(i.precio)}</span></div></div>`).join("")}
+        <div class="ped-cuentas">
+          <span>Subtotal <b class="num">${pesos(p.subtotal)}</b></span>
+          ${p.descuento ? `<span>Desc. transferencia ${p.descuentoPct}% <b class="num">−${pesos(p.descuento)}</b></span>` : ""}
+          <span>Total <b class="num">${pesos(p.total)}</b></span>
+        </div>
+      </div>
+      <div class="ped-datos">
+        <span class="versal">Cliente</span>
+        <p>${esc(p.cliente.nombre)}<br>${esc(p.cliente.telefono)}${p.cliente.email ? `<br>${esc(p.cliente.email)}` : ""}</p>
+        <span class="versal">Entrega</span>
+        <p>${p.entrega.tipo === "retiro" ? `Retiro en persona` : `${esc(p.entrega.direccion)}<br>${esc(p.entrega.ciudad)} (${esc(p.entrega.cp)}), ${esc(p.entrega.provincia)}`}</p>
+        ${p.cliente.nota ? `<span class="versal">Nota</span><p>${esc(p.cliente.nota)}</p>` : ""}
+        <div class="ped-acciones">
+          <a class="btn btn-borde btn-sm" href="https://wa.me/${telWa(p.cliente.telefono)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icono("externo")}Escribirle</a>
+          <label class="ped-estado">Estado
+            <select class="input" data-n="${esc(p.numero)}">${Object.entries(ESTADOS).map(([k, [n]]) => `<option value="${k}" ${k === p.estado ? "selected" : ""}>${n}</option>`).join("")}</select>
+          </label>
+        </div>
+      </div>
+    </div>
+  </details>`;
+}
+
+async function cambiarEstado(numero, estado, sel) {
+  const p = pedidos.find((x) => x.numero === numero);
+  if (estado === "cancelado" && !(await confirmar(`¿Cancelar ${numero}?`, "Las prendas vuelven al stock de la tienda.", "Cancelar pedido"))) { sel.value = p.estado; return; }
+  try {
+    const nuevo = await api(`/api/pedidos/${numero}`, { method: "PATCH", body: JSON.stringify({ estado }) });
+    pedidos = pedidos.map((x) => (x.numero === numero ? nuevo : x));
+    if (estado === "cancelado" || p.estado === "cancelado") catalogo = await api("/api/productos");
+    avisar(`${numero}: ${ESTADOS[estado][0].toLowerCase()}`);
+    await cargarPedidos(); pintarPedidos();
+  } catch (e) { sel.value = p.estado; avisar(e.message, "error"); }
+}
+
+// ───────── Vista: portada ─────────
+function vistaPortada() {
+  document.body.dataset.vista = "portada";
+  const pt = { foto: "", titulo: "", bajada: "", ...(ajustes.portada || {}) };
+  app.innerHTML = `
+    <div class="cabecera"><div><h1>La <em>portada</em></h1><p>Lo primero que ve tu clienta cuando entra a la tienda.</p></div></div>
+    <div class="ajustes-grid">
+      <div>
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">i.</span><h2>Foto principal</h2><p>Horizontal, bien luminosa</p></div>
+          <div class="portada-foto" id="portada-foto"></div>
+          <input type="file" id="archivo-portada" accept="image/*" hidden>
+          <div class="nota">${icono("info")}<span>Si no subís una foto, la portada arma sola un collage con tus prendas destacadas y nuevas.</span></div>
+        </section>
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">ii.</span><h2>Textos</h2></div>
+          <div class="campo">
+            <label for="pt-titulo">Título</label>
+            <input class="input" id="pt-titulo" maxlength="80" placeholder="Hecha para *moverte*" value="${esc(pt.titulo)}">
+            <span class="ayuda">Poné entre asteriscos la palabra que querés en cursiva: Hecha para *moverte*.</span>
+          </div>
+          <div class="campo">
+            <label for="pt-bajada">Bajada</label>
+            <input class="input" id="pt-bajada" maxlength="160" placeholder="Ropa deportiva de Indumentaria Shika." value="${esc(pt.bajada)}">
+          </div>
+        </section>
+      </div>
+      <aside class="lateral">
+        <div class="previa">
+          <div class="titulo"><span class="versal">Vista previa</span></div>
+          <div class="previa-portada" id="previa-portada"></div>
+        </div>
+        <button class="btn btn-tinta" id="guardar-portada" style="width:100%">Guardar portada</button>
+        <a class="btn btn-borde" href="/" target="_blank" rel="noopener" style="width:100%">${icono("externo")}Ver la tienda</a>
+      </aside>
     </div>`;
+
+  const pintar = () => {
+    $("#portada-foto").innerHTML = pt.foto
+      ? `<div class="pf-img"><img src="${fotoUrl(pt.foto)}" alt=""><div class="pf-acc"><label for="archivo-portada" class="btn btn-borde btn-sm">Cambiar foto</label><button class="btn btn-peligro btn-sm" id="quitar-portada">Quitar</button></div></div>`
+      : `<label class="subir fotos-vacio" for="archivo-portada">${icono("foto")}<span><b>Subí la foto de portada</b>Una foto horizontal de la colección o una modelo</span></label>`;
+    $("#quitar-portada")?.addEventListener("click", () => { pt.foto = ""; pintar(); });
+    const t = esc($("#pt-titulo").value || "Hecha para *moverte*").replace(/\*(.+?)\*/g, "<em>$1</em>");
+    $("#previa-portada").innerHTML = `${pt.foto ? `<img src="${fotoUrl(pt.foto)}" alt="">` : `<img class="agua" src="/assets/marca/monograma.png" alt="">`}<div class="pp-txt ${pt.foto ? "sobre-foto" : ""}"><h3>${t}</h3><p>${esc($("#pt-bajada").value || "Ropa deportiva de Indumentaria Shika.")}</p></div>`;
+  };
+  pintar();
+  $("#pt-titulo").addEventListener("input", pintar);
+  $("#pt-bajada").addEventListener("input", pintar);
+  $("#archivo-portada").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    $("#portada-foto").innerHTML = `<div class="esqueleto" style="aspect-ratio:16/9"></div>`;
+    try {
+      const blob = await prepararFoto(f, { recortar: false, max: 2200 });
+      const { clave } = await api("/api/fotos", { method: "POST", body: blob, headers: { "content-type": blob.type } });
+      pt.foto = clave;
+    } catch (err) { avisar(err.message || "No se pudo subir la foto.", "error"); }
+    pintar();
+  });
+  $("#guardar-portada").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Guardando…";
+    try {
+      ajustes = await api("/api/ajustes", { method: "PUT", body: JSON.stringify({ ...ajustes, portada: { foto: pt.foto, titulo: $("#pt-titulo").value.trim(), bajada: $("#pt-bajada").value.trim() } }) });
+      avisar("Portada guardada");
+    } catch (err) { avisar(err.message, "error"); }
+    finally { b.disabled = false; b.textContent = "Guardar portada"; }
+  });
 }
 
 // ───────── Arranque ─────────

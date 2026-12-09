@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF7F2">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/marca/monograma.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tienda/tienda.css">
+<title>Finalizar compra · Indumentaria Shika</title>
+</head>
+<body>
+<main><div class="contenedor" id="contenido"></div></main>
+<script type="module">
+import { $, $$, esc, pesos, foto, icono, montarMarco, carrito, carritoAlDia, conTransf, avisar } from "/tienda/comun.js";
+
+const { productos, ajustes } = await montarMarco();
+const cont = $("#contenido");
+const items = carritoAlDia(productos);
+const d = ajustes.descuentoTransferencia;
+const PROVINCIAS = ["Entre Ríos", "Buenos Aires", "CABA", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
+const guardado = JSON.parse(localStorage.getItem("shika-cliente") || "{}");
+
+if (!items.length) {
+  cont.innerHTML = `<div class="vacio-tienda"><img src="/assets/marca/monograma.png" alt=""><h2>Tu carrito está vacío</h2><p>Sumá prendas para finalizar la compra.</p><br><a class="btn btn-borde" href="/tienda.html">Ver la tienda</a></div>`;
+} else {
+  const ok = items.filter((x) => x.ok);
+  const sub = ok.reduce((a, x) => a + x.precio * x.cantidad, 0);
+  const total = conTransf(sub, d);
+  const v = (k) => esc(guardado[k] || "");
+  cont.innerHTML = `
+    <div class="paso-cab"><span class="versal" style="color:var(--acento-tinta)">Último paso</span><h1 class="display">Finalizá tu <em>compra</em></h1><p>No pagás nada todavía: al confirmar te mostramos los datos para transferir.</p></div>
+    <div class="checkout">
+      <form id="form" novalidate>
+        <section class="bloque">
+          <h2><span class="n">i.</span>Tus datos</h2>
+          <div class="campo"><label for="nombre">Nombre y apellido</label><input class="input" id="nombre" autocomplete="name" required minlength="2" value="${v("nombre")}"></div>
+          <div class="fila">
+            <div class="campo"><label for="tel">WhatsApp</label><input class="input" id="tel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Ej.: 343 412 3456" value="${v("telefono")}"><span class="ayuda">Te escribimos por acá para confirmar.</span></div>
+            <div class="campo"><label for="email">Email <span style="color:var(--tenue);font-weight:400">· opcional</span></label><input class="input" id="email" type="email" autocomplete="email" value="${v("email")}"></div>
+          </div>
+        </section>
+        <section class="bloque">
+          <h2><span class="n">ii.</span>Entrega</h2>
+          <div class="entregas">
+            <label class="entrega"><input type="radio" name="entrega" value="envio" checked><div><b>Envío a domicilio</b><span>${esc(ajustes.envios || "Te pasamos el costo del envío por WhatsApp antes de despacharlo.")}</span></div></label>
+            ${ajustes.retiro ? `<label class="entrega"><input type="radio" name="entrega" value="retiro"><div><b>Retiro en persona</b><span>${esc(ajustes.retiro)}</span></div></label>` : ""}
+          </div>
+          <div id="direccion" style="margin-top:var(--e5)">
+            <div class="campo"><label for="dir">Calle, número, piso y depto.</label><input class="input" id="dir" autocomplete="street-address" required value="${v("direccion")}"></div>
+            <div class="fila">
+              <div class="campo"><label for="ciudad">Ciudad</label><input class="input" id="ciudad" autocomplete="address-level2" required value="${v("ciudad")}"></div>
+              <div class="campo"><label for="cp">Código postal</label><input class="input num" id="cp" autocomplete="postal-code" inputmode="numeric" required value="${v("cp")}"></div>
+            </div>
+            <div class="campo"><label for="prov">Provincia</label><select class="input" id="prov" autocomplete="address-level1" required>${PROVINCIAS.map((p) => `<option ${p === (guardado.provincia || "Entre Ríos") ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+          </div>
+          <div class="campo" style="margin-top:var(--e4)"><label for="nota">¿Algo que debamos saber? <span style="color:var(--tenue);font-weight:400">· opcional</span></label><textarea class="input" id="nota" maxlength="400" placeholder="Ej.: horario para recibir, referencias, un regalo…"></textarea></div>
+        </section>
+      </form>
+      <aside class="resumen">
+        <section class="bloque">
+          <h2>Tu pedido</h2>
+          ${items.map((it) => `
+            <div class="item">
+              <img src="${foto(it.foto)}" alt="">
+              <div><h4>${esc(it.nombre)}</h4><div class="det">Talle ${esc(it.talle)}${it.color ? ` · ${esc(it.color)}` : ""} · ${it.cantidad} u.</div></div>
+              <div class="der"><b class="num">${pesos(it.precio * it.cantidad)}</b></div>
+              ${!it.ok ? `<p class="aviso-stock">${it.stock ? `Quedan ${it.stock}: ajustalo en el carrito.` : "Ya no hay stock: quitala del carrito."}</p>` : ""}
+            </div>`).join("")}
+          <div style="margin-top:var(--e4)">
+            <div class="fila-total"><span>Subtotal</span><b class="num">${pesos(sub)}</b></div>
+            ${d ? `<div class="fila-total acento"><span>Descuento por transferencia (${d}%)</span><b class="num">−${pesos(sub - total)}</b></div>` : ""}
+            <div class="fila-total"><span>Envío</span><span>Se coordina por WhatsApp</span></div>
+            <div class="fila-total grande"><span>Total a transferir</span><b class="num">${pesos(total)}</b></div>
+          </div>
+          <button class="btn btn-tinta btn-bloque" id="confirmar" style="margin-top:var(--e5)" ${items.some((x) => !x.ok) ? "disabled" : ""}>Confirmar pedido</button>
+          <p class="msg-error" id="error" role="alert"></p>
+          <div class="nota-pago">${icono("info")}<span>Reservamos tus prendas al confirmar. Después transferís y nos mandás el comprobante por WhatsApp.</span></div>
+        </section>
+      </aside>
+    </div>`;
+
+  const dir = $("#direccion");
+  $$('input[name=entrega]').forEach((r) => r.addEventListener("change", () => { dir.hidden = r.value === "retiro" && r.checked; }));
+
+  $("#confirmar").addEventListener("click", async () => {
+    const retiro = $('input[name=entrega]:checked').value === "retiro";
+    const campos = ["#nombre", "#tel", ...(retiro ? [] : ["#dir", "#ciudad", "#cp"])];
+    const falta = campos.find((s) => !$(s).value.trim());
+    if (falta) { $(falta).focus(); $(falta).reportValidity?.(); return avisar("Completá los datos marcados.", "error"); }
+    if ($("#tel").value.replace(/\D/g, "").length < 8) { $("#tel").focus(); return avisar("Revisá tu número de WhatsApp.", "error"); }
+    const cliente = { nombre: $("#nombre").value.trim(), telefono: $("#tel").value.trim(), email: $("#email").value.trim(), nota: $("#nota").value.trim() };
+    const entrega = retiro ? { tipo: "retiro" } : { tipo: "envio", direccion: $("#dir").value.trim(), ciudad: $("#ciudad").value.trim(), cp: $("#cp").value.trim(), provincia: $("#prov").value };
+    localStorage.setItem("shika-cliente", JSON.stringify({ ...cliente, nota: undefined, ...(retiro ? {} : entrega) }));
+
+    const btn = $("#confirmar"); btn.disabled = true; btn.textContent = "Reservando…"; $("#error").textContent = "";
+    try {
+      const r = await fetch("/api/pedidos", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cliente, entrega, items: ok.map(({ id, talle, color, cantidad }) => ({ id, talle, color, cantidad })) }) });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(res.error || "No pudimos confirmar el pedido. Probá de nuevo.");
+      carrito.vaciar();
+      location.href = `/pedido.html?n=${res.numero}&k=${res.clave}`;
+    } catch (e) {
+      $("#error").textContent = e.message;
+      btn.disabled = false; btn.textContent = "Confirmar pedido";
+    }
+  });
+}
+</script>
+</body>
+</html>
