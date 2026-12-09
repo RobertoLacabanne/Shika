@@ -1,21 +1,23 @@
 import { getStore } from "@netlify/blobs";
-import { datos, leerAjustes } from "./comun.mjs";
+import { leerAjustes, actualizarCatalogo, actualizarJSON } from "./comun.mjs";
 
 export const pedidosStore = () => getStore({ name: "pedidos", consistency: "strong" });
 export const HORAS_POR_DEFECTO = 48;
 
-const leerCatalogo = async () => (await datos().get("catalogo", { type: "json" })) || [];
-
 // Suma o resta stock de los ítems de un pedido (signo -1 descuenta, +1 devuelve)
-export async function moverStock(items, signo) {
-  const lista = await leerCatalogo();
-  for (const it of items) {
-    const p = lista.find((x) => x.id === it.id);
-    const talle = p?.talles.find((x) => x.talle === it.talle);
-    if (talle) talle.stock = Math.max(0, talle.stock + signo * it.cantidad);
-  }
-  await datos().setJSON("catalogo", lista);
+export function moverStock(items, signo) {
+  return actualizarCatalogo((lista) => {
+    for (const it of items) {
+      const p = lista.find((x) => x.id === it.id);
+      const talle = p?.talles.find((x) => x.talle === it.talle);
+      if (talle) talle.stock = Math.max(0, talle.stock + signo * it.cantidad);
+    }
+  });
 }
+
+// Cambia un pedido solo si nadie lo modificó en el medio (p. ej. la cancelación
+// automática y Shika marcándolo como pagado al mismo tiempo).
+export const actualizarPedido = (numero, fn) => actualizarJSON(pedidosStore(), numero, fn, null);
 
 // Horas que tiene la clienta para pagar antes de que se libere la reserva (0 = nunca)
 export async function horasParaPagar(ajustes) {
@@ -38,11 +40,16 @@ export async function cancelarVencidos(ahora = Date.now()) {
     const p = await store.get(key, { type: "json" });
     if (!p || p.estado !== "pendiente") continue;
     if (new Date(venceEl(p, horas)).getTime() > ahora) continue;
+    // primero se marca cancelado (si justo lo pagaron, no se toca); recién después vuelve el stock
+    const cancelado = await actualizarPedido(key, (x) => {
+      if (!x || x.estado !== "pendiente") return false;
+      x.estado = "cancelado";
+      x.cancelacionAutomatica = true;
+      x.historial = [...(x.historial || []), { estado: "cancelado", fecha: new Date(ahora).toISOString(), nota: `Sin pago después de ${horas} h` }];
+      return true;
+    });
+    if (!cancelado) continue;
     await moverStock(p.items, +1);
-    p.estado = "cancelado";
-    p.cancelacionAutomatica = true;
-    p.historial = [...(p.historial || []), { estado: "cancelado", fecha: new Date(ahora).toISOString(), nota: `Sin pago después de ${horas} h` }];
-    await store.setJSON(key, p);
     cancelados.push(p.numero);
   }
   return cancelados;

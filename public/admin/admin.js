@@ -566,6 +566,9 @@ async function guardar(publicar) {
   botones.forEach((b) => (b.disabled = true));
   const { subiendo, ...datos } = e;
   datos.publicada = publicar;
+  // stock que se vio al abrir la prenda: si mientras tanto hubo ventas, el servidor las respeta
+  const original = e.id ? catalogo.find((x) => x.id === e.id) : null;
+  if (original) datos.tallesBase = original.talles;
   try {
     const p = await api(e.id ? `/api/productos/${e.id}` : "/api/productos", { method: e.id ? "PUT" : "POST", body: JSON.stringify(datos) });
     catalogo = e.id ? catalogo.map((x) => (x.id === p.id ? p : x)) : [p, ...catalogo];

@@ -91,3 +91,28 @@ export const leerAjustes = async () => {
     portada: { ...AJUSTES_BASE.portada, ...(g.portada || {}) },
   };
 };
+
+// Error con código HTTP, para cortar una actualización y responderle a la clienta
+export class ErrorHttp extends Error {
+  constructor(mensaje, estado = 400) { super(mensaje); this.estado = estado; }
+}
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Lee un documento JSON, lo modifica con `fn` y lo guarda SOLO si nadie lo cambió
+// en el medio (escritura condicional por ETag). Si otro pedido o el panel lo
+// tocaron justo antes, vuelve a leer y reintenta. Así dos compras simultáneas
+// nunca pisan el stock una de la otra.
+export async function actualizarJSON(store, clave, fn, inicial) {
+  for (let intento = 0; intento < 10; intento++) {
+    const actual = await store.getWithMetadata(clave, { type: "json" });
+    const doc = actual ? actual.data : structuredClone(inicial);
+    const resultado = await fn(doc);
+    const w = await store.setJSON(clave, doc, actual ? { onlyIfMatch: actual.etag } : { onlyIfNew: true });
+    if (w.modified) return resultado;
+    await espera(40 * (intento + 1) + Math.random() * 60);
+  }
+  throw new ErrorHttp("Hay mucho movimiento en la tienda en este momento. Probá de nuevo en unos segundos.", 503);
+}
+
+export const actualizarCatalogo = (fn) => actualizarJSON(datos(), "catalogo", fn, []);

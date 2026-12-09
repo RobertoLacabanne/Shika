@@ -1,18 +1,26 @@
-import { datos, json, error, leerJSON, autorizado, leerAjustes, precioFinal, conTransferencia } from "../lib/comun.mjs";
+import { datos, json, error, leerJSON, autorizado, leerAjustes, precioFinal, conTransferencia, actualizarCatalogo, ErrorHttp } from "../lib/comun.mjs";
 import { randomBytes } from "node:crypto";
-import { pedidosStore, moverStock, cancelarVencidos, horasParaPagar, venceEl } from "../lib/pedidos.mjs";
+import { pedidosStore, moverStock, actualizarPedido, cancelarVencidos, horasParaPagar, venceEl } from "../lib/pedidos.mjs";
 
 const pedidos = pedidosStore;
 const ESTADOS = ["pendiente", "pagado", "enviado", "entregado", "cancelado"];
 const t = (v, max = 120) => String(v ?? "").trim().slice(0, max);
 
-const leerCatalogo = async () => (await datos().get("catalogo", { type: "json" })) || [];
+const formatoNumero = (n) => `SH-${String(n).padStart(4, "0")}`;
 
-async function siguienteNumero() {
-  const actual = (await datos().get("contador-pedidos", { type: "json" })) || 0;
-  const n = actual + 1;
-  await datos().setJSON("contador-pedidos", n);
-  return `SH-${String(n).padStart(4, "0")}`;
+// Guarda el pedido con el próximo número libre. La escritura "solo si es nuevo"
+// garantiza que dos compras simultáneas nunca reciban el mismo número.
+async function guardarConNumero(pedido) {
+  let n = ((await datos().get("contador-pedidos", { type: "json" })) || 0) + 1;
+  for (let intento = 0; intento < 50; intento++, n++) {
+    pedido.numero = formatoNumero(n);
+    const w = await pedidosStore().setJSON(pedido.numero, pedido, { onlyIfNew: true });
+    if (w.modified) {
+      await datos().setJSON("contador-pedidos", n).catch(() => {});
+      return pedido.numero;
+    }
+  }
+  throw new ErrorHttp("No pudimos registrar el pedido. Probá de nuevo.", 503);
 }
 
 // Lo que ve la clienta: sin datos internos
@@ -52,33 +60,43 @@ export default async (req, context) => {
 
     const pedidosItems = (Array.isArray(e.items) ? e.items : []).slice(0, 30);
     if (!pedidosItems.length) return error("Tu carrito está vacío.");
-    const catalogo = await leerCatalogo();
-    const items = [];
-    for (const it of pedidosItems) {
-      const p = catalogo.find((x) => x.id === it.id && x.publicada);
-      const cantidad = Math.max(1, Math.min(20, Math.floor(Number(it.cantidad) || 1)));
-      const talle = p?.talles.find((x) => x.talle === it.talle);
-      if (!p || !talle) return error("Una de las prendas ya no está disponible. Revisá tu carrito.", 409);
-      const ya = items.filter((x) => x.id === p.id && x.talle === talle.talle).reduce((a, x) => a + x.cantidad, 0);
-      if (talle.stock < cantidad + ya)
-        return error(`De “${p.nombre}” talle ${talle.talle} ${talle.stock ? `quedan ${talle.stock}` : "no queda stock"}. Ajustá tu carrito.`, 409);
-      const color = p.colores.find((c) => c.nombre === it.color)?.nombre || "";
-      const precio = precioFinal(p);
-      items.push({ id: p.id, nombre: p.nombre, talle: talle.talle, color, cantidad, precio, foto: p.fotos[0] || "" });
+    let items;
+    try {
+      items = await actualizarCatalogo((catalogo) => {
+        const lista = [];
+        for (const it of pedidosItems) {
+          const p = catalogo.find((x) => x.id === it.id && x.publicada);
+          const cantidad = Math.max(1, Math.min(20, Math.floor(Number(it.cantidad) || 1)));
+          const talle = p?.talles.find((x) => x.talle === it.talle);
+          if (!p || !talle) throw new ErrorHttp("Una de las prendas ya no está disponible. Revisá tu carrito.", 409);
+          if (talle.stock < cantidad)
+            throw new ErrorHttp(`De “${p.nombre}” talle ${talle.talle} ${talle.stock ? `quedan ${talle.stock}` : "no queda stock"}. Ajustá tu carrito.`, 409);
+          talle.stock -= cantidad; // se descuenta acá mismo: validar y reservar es una sola operación
+          const color = p.colores.find((c) => c.nombre === it.color)?.nombre || "";
+          lista.push({ id: p.id, nombre: p.nombre, talle: talle.talle, color, cantidad, precio: precioFinal(p), foto: p.fotos[0] || "" });
+        }
+        return lista;
+      });
+    } catch (err) {
+      return error(err.message, err.estado || 500);
     }
     const subtotal = items.reduce((a, x) => a + x.precio * x.cantidad, 0);
     const descuentoPct = ajustes.descuentoTransferencia || 0;
     const total = conTransferencia(subtotal, descuentoPct);
     const pedido = {
-      numero: await siguienteNumero(),
+      numero: "",
       clave: randomBytes(9).toString("base64url"),
       creado: new Date().toISOString(),
       estado: "pendiente",
       cliente: { nombre, telefono, email: t(e.cliente?.email, 80), nota: t(e.cliente?.nota, 400) },
       entrega, items, subtotal, descuentoPct, descuento: subtotal - total, total,
     };
-    await pedidos().setJSON(pedido.numero, pedido);
-    await moverStock(items, -1);
+    try {
+      await guardarConNumero(pedido);
+    } catch (err) {
+      await moverStock(items, +1); // si no se pudo registrar, la reserva se devuelve
+      return error(err.message, err.estado || 500);
+    }
     return json({ numero: pedido.numero, clave: pedido.clave }, 201);
   }
 
@@ -109,17 +127,25 @@ export default async (req, context) => {
 
   // ── Cambiar estado ──
   if (req.method === "PATCH" && numero) {
-    const p = await pedidos().get(numero, { type: "json" });
-    if (!p) return error("No encontramos ese pedido.", 404);
     const { estado } = (await leerJSON(req)) || {};
     if (!ESTADOS.includes(estado)) return error("Estado inválido.");
-    if (estado === p.estado) return json(p);
+    let anterior = null;
+    let p;
+    try {
+      p = await actualizarPedido(numero, (x) => {
+        if (!x) throw new ErrorHttp("No encontramos ese pedido.", 404);
+        anterior = x.estado;
+        if (estado !== x.estado) {
+          x.estado = estado;
+          x.historial = [...(x.historial || []), { estado, fecha: new Date().toISOString() }];
+          if (estado !== "cancelado") delete x.cancelacionAutomatica;
+        }
+        return x;
+      });
+    } catch (err) { return error(err.message, err.estado || 500); }
     // cancelar devuelve el stock; reactivar un cancelado lo vuelve a descontar
-    if (estado === "cancelado") await moverStock(p.items, +1);
-    if (p.estado === "cancelado") await moverStock(p.items, -1);
-    p.estado = estado;
-    p.historial = [...(p.historial || []), { estado, fecha: new Date().toISOString() }];
-    await pedidos().setJSON(numero, p);
+    if (anterior !== "cancelado" && estado === "cancelado") await moverStock(p.items, +1);
+    if (anterior === "cancelado" && estado !== "cancelado") await moverStock(p.items, -1);
     return json(p);
   }
 
