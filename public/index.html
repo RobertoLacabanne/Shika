@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indumentaria Shika · Muy pronto</title>
+<link rel="icon" href="/assets/marca/monograma.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=DM+Sans:opsz,wght@9..40,400..600&display=swap" rel="stylesheet">
+<style>
+  :root{--fondo:#FAF7F2;--tinta:#1A1716;--suave:#6E655E;--acento:#B4806C;--borde:#D8CFC3;--acento-suave:#F4E7E1}
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100dvh;display:grid;place-items:center;padding:32px;font-family:"DM Sans",system-ui,sans-serif;color:var(--tinta);text-align:center;
+    background:radial-gradient(60% 50% at 50% 0%,var(--acento-suave),transparent 70%),var(--fondo)}
+  img.mono{height:120px;margin:0 auto}
+  img.firma{height:38px;margin:20px auto 0}
+  .corazon{display:flex;align-items:center;gap:12px;color:var(--acento);width:220px;margin:24px auto}
+  .corazon::before,.corazon::after{content:"";height:1px;flex:1;background:var(--borde)}
+  .corazon svg{width:12px;height:12px;fill:currentColor}
+  h1{font-family:"Bodoni Moda",serif;font-weight:500;font-size:clamp(28px,6vw,40px);line-height:1.15}
+  h1 em{color:#8A5644}
+  p{color:var(--suave);margin-top:10px;font-size:15px}
+</style>
+</head>
+<body>
+  <main>
+    <img class="mono" src="/assets/marca/monograma.png" alt="">
+    <img class="firma" src="/assets/marca/firma.png" alt="Indumentaria Shika">
+    <div class="corazon"><svg viewBox="0 0 24 24"><path d="M12 20.5s-8-4.7-8-11A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9c0 6.3-8 11-8 11Z"/></svg></div>
+    <h1>La tienda online <em>abre muy pronto</em></h1>
+    <p>Estamos preparando todo para que compres tu ropa deportiva desde acá.</p>
+  </main>
+</body>
+</html>

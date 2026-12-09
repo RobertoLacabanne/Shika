@@ -1,0 +1,37 @@
+import { datos, json, error, leerJSON, autorizado, AJUSTES_BASE } from "../lib/comun.mjs";
+
+const CLAVE = "ajustes";
+const t = (v, max = 120) => String(v ?? "").trim().slice(0, max);
+
+export default async (req) => {
+  const guardados = (await datos().get(CLAVE, { type: "json" })) || {};
+  const actuales = { ...AJUSTES_BASE, ...guardados, banco: { ...AJUSTES_BASE.banco, ...(guardados.banco || {}) } };
+
+  if (req.method === "GET") return json(actuales);
+  if (req.method !== "PUT") return error("Método no permitido", 405);
+  if (!autorizado(req)) return error("Tenés que entrar al panel.", 401);
+
+  const e = (await leerJSON(req)) || {};
+  const desc = e.descuentoTransferencia === "" || e.descuentoTransferencia == null ? null : Number(e.descuentoTransferencia);
+  if (desc !== null && !(desc >= 0 && desc <= 60)) return error("El descuento por transferencia tiene que estar entre 0 y 60 %.");
+  const whatsapp = t(e.whatsapp, 20).replace(/\D/g, "");
+  if (whatsapp && whatsapp.length < 10) return error("Revisá el WhatsApp: poné el número con código de área, sin el 0 ni el 15.");
+  const cbu = t(e.banco?.cbu, 22).replace(/\D/g, "");
+  if (cbu && cbu.length !== 22) return error("El CBU/CVU tiene que tener 22 números.");
+  const categorias = (Array.isArray(e.categorias) ? e.categorias : actuales.categorias)
+    .map((c) => t(c, 40)).filter(Boolean).filter((c, i, a) => a.indexOf(c) === i).slice(0, 30);
+
+  const nuevos = {
+    nombre: t(e.nombre, 60) || AJUSTES_BASE.nombre,
+    whatsapp,
+    instagram: t(e.instagram, 40).replace(/^@/, ""),
+    descuentoTransferencia: desc,
+    banco: { alias: t(e.banco?.alias, 40), cbu, titular: t(e.banco?.titular, 80), entidad: t(e.banco?.entidad, 60) },
+    avisos: t(e.avisos, 160),
+    categorias,
+  };
+  await datos().setJSON(CLAVE, nuevos);
+  return json(nuevos);
+};
+
+export const config = { path: "/api/ajustes" };
