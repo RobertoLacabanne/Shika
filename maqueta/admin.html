@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel · Indumentaria Shika</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<style>
+/* ───────────── Tokens · Atelier en blanco ───────────── */
+:root{
+  --fondo:#FAF7F2; --superficie:#FFFFFF; --hundido:#F3EEE7;
+  --tinta:#1A1716; --texto:#2E2926; --suave:#6E655E; --tenue:#9A918A;
+  --borde:#E9E2D8; --borde-fuerte:#D8CFC3;
+  --acento:#B4806C; --acento-suave:#F4E7E1; --acento-tinta:#8A5644;
+  --exito:#5E7D63; --exito-suave:#E7EFE6;
+  --alerta:#B98A3E; --alerta-suave:#F6EDDC; --alerta-tinta:#7D5A1F;
+  --peligro:#A4473C; --peligro-suave:#F6E3E0;
+  /* tonos de tela para fotos de ejemplo */
+  --tela-arena:#E6D9C8; --tela-salvia:#CBD3C3; --tela-rosa:#EAD2CB; --tela-piedra:#D6D1CB; --tela-noche:#3A3533; --tela-cielo:#CFD8DE;
+
+  --f-display:"Bodoni Moda", "Didot", Georgia, serif;
+  --f-ui:"DM Sans", system-ui, sans-serif;
+  --t-xs:12px; --t-sm:13px; --t-md:15px; --t-lg:17px; --t-xl:22px; --t-2xl:30px; --t-3xl:38px;
+
+  --e1:4px; --e2:8px; --e3:12px; --e4:16px; --e5:24px; --e6:32px; --e7:48px; --e8:64px;
+  --r-input:6px; --r-card:10px; --r-foto:8px; --r-pill:999px;
+  --sombra-1:0 1px 2px rgba(26,23,22,.04), 0 1px 1px rgba(26,23,22,.03);
+  --sombra-2:0 2px 6px rgba(26,23,22,.05), 0 10px 24px -8px rgba(26,23,22,.10);
+  --sombra-3:0 4px 12px rgba(26,23,22,.06), 0 24px 48px -16px rgba(26,23,22,.18);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.3,1);
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--f-ui);font-size:var(--t-md);line-height:1.5;color:var(--texto);background:var(--fondo);font-optical-sizing:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+.num{font-variant-numeric:tabular-nums}
+.versal{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+
+/* ───────────── Barra superior ───────────── */
+.top{position:sticky;top:0;z-index:20;background:rgba(250,247,242,.92);backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--borde)}
+.top-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:var(--e5);padding:var(--e3) var(--e5);height:64px}
+.marca{display:flex;align-items:center;gap:var(--e3);text-decoration:none;color:var(--tinta)}
+.marca img.mono{height:34px}
+.marca .sep{width:1px;height:26px;background:var(--borde-fuerte)}
+.marca .rotulo{display:flex;flex-direction:column;line-height:1.1}
+.marca img.firma{height:17px;opacity:.9}
+.marca .rotulo span{color:var(--suave);margin-top:3px}
+.nav{display:flex;gap:var(--e1);margin-left:var(--e5)}
+.nav a{display:flex;align-items:center;gap:var(--e2);padding:var(--e2) var(--e3);border-radius:var(--r-pill);color:var(--suave);text-decoration:none;font-size:var(--t-sm);font-weight:500;transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.nav a:hover{background:var(--hundido);color:var(--tinta)}
+.nav a[aria-current]{background:var(--tinta);color:#fff}
+.nav .cuenta{min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--acento);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.top .der{margin-left:auto;display:flex;align-items:center;gap:var(--e3)}
+.link-tienda{display:flex;align-items:center;gap:var(--e2);font-size:var(--t-sm);color:var(--suave);text-decoration:none;padding:var(--e2) var(--e3);border-radius:var(--r-pill);border:1px solid var(--borde);transition:all var(--dur) var(--ease)}
+.link-tienda:hover{color:var(--tinta);border-color:var(--borde-fuerte);background:var(--superficie)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--acento-suave);color:var(--acento-tinta);display:grid;place-items:center;font-family:var(--f-display);font-weight:600}
+
+/* ───────────── Layout ───────────── */
+main{max-width:1240px;margin:0 auto;padding:var(--e6) var(--e5) 120px}
+.vista{display:none}
+.vista.activa{display:block;animation:entra 260ms var(--ease)}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cabecera{display:flex;align-items:flex-end;gap:var(--e5);margin-bottom:var(--e5)}
+.cabecera h1{font-family:var(--f-display);font-weight:500;font-size:var(--t-3xl);line-height:1.1;color:var(--tinta);letter-spacing:-.01em}
+.cabecera h1 em{font-style:italic;color:var(--acento-tinta)}
+.cabecera p{color:var(--suave);margin-top:var(--e2)}
+.cabecera .acciones{margin-left:auto;display:flex;gap:var(--e3)}
+
+/* separador corazón (rasgo de marca) */
+.corazon{display:flex;align-items:center;gap:var(--e3);color:var(--acento)}
+.corazon::before,.corazon::after{content:"";height:1px;flex:1;background:var(--borde-fuerte)}
+.corazon svg{width:12px;height:12px;fill:currentColor}
+
+/* ───────────── Botones ───────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--e2);height:44px;padding:0 var(--e5);border-radius:var(--r-pill);border:1px solid transparent;font-weight:600;font-size:var(--t-sm);letter-spacing:.02em;cursor:pointer;transition:background var(--dur) var(--ease),transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease);text-decoration:none;white-space:nowrap}
+.btn:active{transform:translateY(1px) scale(.99)}
+.btn-tinta{background:var(--tinta);color:#fff;box-shadow:var(--sombra-2)}
+.btn-tinta:hover{background:#000}
+.btn-borde{background:var(--superficie);border-color:var(--borde-fuerte);color:var(--tinta)}
+.btn-borde:hover{border-color:var(--tinta)}
+.btn-fantasma{background:transparent;color:var(--suave)}
+.btn-fantasma:hover{background:var(--hundido);color:var(--tinta)}
+.btn:disabled{opacity:.45;pointer-events:none}
+
+/* ───────────── Filtros ───────────── */
+.filtros{display:flex;align-items:center;gap:var(--e2);margin-bottom:var(--e5);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--borde);background:var(--superficie);font-size:var(--t-sm);color:var(--suave);cursor:pointer;transition:all var(--dur) var(--ease)}
+.chip:hover{border-color:var(--borde-fuerte);color:var(--tinta)}
+.chip[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.chip b{font-weight:600;color:inherit;opacity:.6}
+.buscar{margin-left:auto;position:relative}
+.buscar input{height:38px;width:260px;padding:0 14px 0 38px;border-radius:var(--r-pill);border:1px solid var(--borde);background:var(--superficie);transition:border-color var(--dur) var(--ease)}
+.buscar input:focus{outline:none;border-color:var(--tinta)}
+.buscar svg{position:absolute;left:13px;top:10px;color:var(--tenue)}
+
+/* ───────────── Lista de prendas ───────────── */
+.prendas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:var(--e5)}
+.prenda{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sombra-1);transition:box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease);position:relative}
+.prenda:hover{box-shadow:var(--sombra-3);transform:translateY(-2px)}
+.prenda.pausada .foto{filter:grayscale(.7) opacity(.65)}
+.foto{aspect-ratio:4/5;position:relative;overflow:hidden;background:var(--tono,var(--tela-arena))}
+.foto::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(120% 80% at 30% 10%,rgba(255,255,255,.45),transparent 60%),
+  repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 2px,transparent 2px 6px)}
+.foto img.agua{position:absolute;width:42%;left:29%;top:30%;opacity:.13;mix-blend-mode:multiply}
+.foto.oscura img.agua{filter:invert(1);mix-blend-mode:screen;opacity:.16}
+.foto .silueta{position:absolute;inset:14% 18% 0;opacity:.55}
+.etiquetas{position:absolute;top:var(--e3);left:var(--e3);display:flex;gap:6px;flex-wrap:wrap}
+.tag{height:22px;padding:0 9px;border-radius:var(--r-pill);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;display:inline-flex;align-items:center;background:rgba(255,255,255,.92);color:var(--tinta)}
+.tag.nuevo{background:var(--acento);color:#fff}
+.tag.sale{background:var(--tinta);color:#fff}
+.tag.pausa{background:var(--hundido);color:var(--suave)}
+.menu-prenda{position:absolute;top:var(--e2);right:var(--e2);width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.9);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity var(--dur) var(--ease)}
+.prenda:hover .menu-prenda,.menu-prenda:focus-visible{opacity:1}
+.fotos-cant{position:absolute;bottom:var(--e2);right:var(--e2);font-size:11px;padding:2px 8px;border-radius:var(--r-pill);background:rgba(26,23,22,.55);color:#fff;display:flex;gap:4px;align-items:center}
+.fotos-cant svg{width:12px;height:12px}
+.prenda .cuerpo{padding:var(--e4)}
+.prenda .cat{color:var(--tenue)}
+.prenda h3{font-family:var(--f-display);font-weight:500;font-size:var(--t-lg);color:var(--tinta);margin:4px 0 var(--e2);line-height:1.25}
+.precios{display:flex;align-items:baseline;gap:var(--e2)}
+.precio{font-weight:600;color:var(--tinta);font-size:var(--t-lg)}
+.tachado{color:var(--tenue);text-decoration:line-through;font-size:var(--t-sm)}
+.talles{display:flex;gap:6px;margin-top:var(--e3);flex-wrap:wrap}
+.talle{min-width:34px;height:26px;padding:0 7px;border-radius:var(--r-input);border:1px solid var(--borde);font-size:12px;display:inline-flex;align-items:center;gap:4px;justify-content:center;color:var(--texto)}
+.talle small{color:var(--tenue);font-size:11px}
+.talle.poco{border-color:#E8D6B4;background:var(--alerta-suave);color:var(--alerta-tinta)}
+.talle.poco small{color:var(--alerta-tinta)}
+.talle.cero{color:var(--tenue);background:var(--hundido);border-color:transparent;text-decoration:line-through}
+.pie-prenda{display:flex;align-items:center;justify-content:space-between;padding:var(--e3) var(--e4);border-top:1px solid var(--borde);font-size:var(--t-sm);color:var(--suave)}
+
+/* switch */
+.switch{display:inline-flex;align-items:center;gap:var(--e2);cursor:pointer;user-select:none}
+.switch input{appearance:none;width:34px;height:20px;border-radius:var(--r-pill);background:var(--borde-fuerte);position:relative;cursor:pointer;transition:background var(--dur) var(--ease)}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:var(--sombra-1);transition:transform var(--dur) var(--ease)}
+.switch input:checked{background:var(--exito)}
+.switch input:checked::after{transform:translateX(14px)}
+
+/* tarjeta "cargar" */
+.prenda-nueva{border:1.5px dashed var(--borde-fuerte);border-radius:var(--r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e3);min-height:420px;color:var(--suave);text-decoration:none;text-align:center;padding:var(--e5);transition:all var(--dur) var(--ease);background:transparent}
+.prenda-nueva:hover{border-color:var(--acento);color:var(--acento-tinta);background:var(--acento-suave)}
+.prenda-nueva .circ{width:56px;height:56px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center}
+.prenda-nueva strong{font-family:var(--f-display);font-weight:500;font-size:var(--t-xl);color:var(--tinta)}
+
+/* ───────────── Formulario nueva prenda ───────────── */
+.miga{display:inline-flex;align-items:center;gap:6px;color:var(--suave);text-decoration:none;font-size:var(--t-sm);margin-bottom:var(--e3)}
+.miga:hover{color:var(--tinta)}
+.form-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--e6);align-items:start}
+.bloque{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--r-card);padding:var(--e5);box-shadow:var(--sombra-1)}
+.bloque+.bloque{margin-top:var(--e4)}
+.bloque-tit{display:flex;align-items:baseline;gap:var(--e3);margin-bottom:var(--e4)}
+.bloque-tit .n{font-family:var(--f-display);font-style:italic;color:var(--acento);font-size:var(--t-lg)}
+.bloque-tit h2{font-family:var(--f-display);font-weight:500;font-size:var(--t-xl);color:var(--tinta)}
+.bloque-tit p{margin-left:auto;color:var(--tenue);font-size:var(--t-sm)}
+
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo+.campo,.fila+.campo,.campo+.fila{margin-top:var(--e4)}
+.campo label{font-size:var(--t-sm);font-weight:600;color:var(--texto)}
+.campo .ayuda{font-size:var(--t-xs);color:var(--tenue)}
+.input{height:44px;padding:0 var(--e3);border:1px solid var(--borde-fuerte);border-radius:var(--r-input);background:var(--superficie);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);width:100%}
+textarea.input{height:auto;min-height:92px;padding:var(--e3);resize:vertical;line-height:1.5}
+.input:hover{border-color:var(--tenue)}
+.input:focus{outline:none;border-color:var(--tinta);box-shadow:0 0 0 3px rgba(180,128,108,.18)}
+.input::placeholder{color:var(--tenue)}
+.prefijo{position:relative}
+.prefijo span{position:absolute;left:12px;top:11px;color:var(--suave)}
+.prefijo .input{padding-left:28px}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:var(--e4)}
+select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%236E655E' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+
+/* fotos */
+.fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--e3)}
+.fotos .mini{aspect-ratio:4/5;border-radius:var(--r-foto);position:relative;overflow:hidden;background:var(--tono);cursor:grab;box-shadow:var(--sombra-1)}
+.fotos .mini::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 30% 10%,rgba(255,255,255,.45),transparent 60%)}
+.fotos .mini .silueta{position:absolute;inset:16% 16% 0;opacity:.55}
+.fotos .mini .portada{position:absolute;left:6px;bottom:6px}
+.fotos .mini .quitar{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity var(--dur) var(--ease)}
+.fotos .mini:hover .quitar{opacity:1}
+.fotos .mini .quitar svg{width:14px;height:14px}
+.subir{aspect-ratio:4/5;border-radius:var(--r-foto);border:1.5px dashed var(--borde-fuerte);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--suave);font-size:var(--t-sm);cursor:pointer;text-align:center;padding:var(--e2);transition:all var(--dur) var(--ease);background:var(--fondo)}
+.subir:hover{border-color:var(--acento);color:var(--acento-tinta);background:var(--acento-suave)}
+.subir small{font-size:11px;color:var(--tenue)}
+.nota{display:flex;gap:var(--e2);align-items:flex-start;margin-top:var(--e4);padding:var(--e3);border-radius:var(--r-input);background:var(--hundido);color:var(--suave);font-size:var(--t-sm)}
+.nota svg{margin-top:2px;color:var(--acento)}
+
+/* talles */
+.presets{display:flex;gap:var(--e2);flex-wrap:wrap;margin-bottom:var(--e4)}
+.tabla-talles{width:100%;border-collapse:collapse}
+.tabla-talles th{text-align:left;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue);font-weight:600;padding:0 0 var(--e2);border-bottom:1px solid var(--borde)}
+.tabla-talles th:last-child,.tabla-talles td:last-child{text-align:right}
+.tabla-talles td{height:52px;border-bottom:1px solid var(--borde)}
+.tabla-talles tr:last-child td{border-bottom:0}
+.tabla-talles .t{font-weight:600;color:var(--tinta);width:70px}
+.estado{font-size:var(--t-xs);padding:3px 9px;border-radius:var(--r-pill);font-weight:600}
+.estado.ok{background:var(--exito-suave);color:var(--exito)}
+.estado.poco{background:var(--alerta-suave);color:var(--alerta-tinta)}
+.estado.cero{background:var(--peligro-suave);color:var(--peligro)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--borde-fuerte);border-radius:var(--r-pill);height:36px;overflow:hidden}
+.stepper button{width:36px;height:36px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--suave);transition:background var(--dur) var(--ease)}
+.stepper button:hover{background:var(--hundido);color:var(--tinta)}
+.stepper output{min-width:32px;text-align:center;font-weight:600}
+.agregar-talle{margin-top:var(--e3)}
+
+/* colores */
+.colores{display:flex;gap:var(--e2);flex-wrap:wrap}
+.color{display:inline-flex;align-items:center;gap:var(--e2);height:36px;padding:0 var(--e3) 0 6px;border-radius:var(--r-pill);border:1px solid var(--borde-fuerte);font-size:var(--t-sm);background:var(--superficie)}
+.color i{width:24px;height:24px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.color button{border:0;background:none;cursor:pointer;color:var(--tenue);display:grid;place-items:center;padding:0}
+.color button:hover{color:var(--peligro)}
+.color button svg{width:14px;height:14px}
+
+/* opciones (etiquetas) */
+.opciones{display:grid;gap:var(--e2)}
+.opcion{display:flex;align-items:center;gap:var(--e3);padding:var(--e3) var(--e4);border:1px solid var(--borde);border-radius:var(--r-input);cursor:pointer;transition:all var(--dur) var(--ease)}
+.opcion:hover{border-color:var(--borde-fuerte)}
+.opcion:has(input:checked){border-color:var(--acento);background:var(--acento-suave)}
+.opcion input{accent-color:var(--acento-tinta);width:18px;height:18px}
+.opcion b{display:block;font-weight:600;color:var(--tinta);font-size:var(--t-sm)}
+.opcion span{font-size:var(--t-xs);color:var(--suave)}
+.precio-sale{display:none;margin:var(--e2) 0 0 46px}
+.opciones:has(#op-sale:checked) .precio-sale{display:block}
+
+/* vista previa */
+.lateral{position:sticky;top:88px;display:grid;gap:var(--e4)}
+.previa{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--r-card);padding:var(--e4);box-shadow:var(--sombra-2)}
+.previa .titulo{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--e3);color:var(--suave)}
+.previa .foto{border-radius:var(--r-foto)}
+.previa h3{font-family:var(--f-display);font-weight:500;font-size:var(--t-lg);color:var(--tinta);margin:var(--e3) 0 2px}
+.previa .transf{font-size:var(--t-sm);color:var(--acento-tinta);margin-top:2px}
+.marcador{display:inline-block;padding:0 6px;border-radius:4px;background:var(--alerta-suave);color:var(--alerta-tinta);font-weight:600;font-size:12px;border:1px dashed #D9BE8C}
+.previa .talles .talle{min-width:36px}
+.checklist{list-style:none;padding:0;display:grid;gap:var(--e2);font-size:var(--t-sm)}
+.checklist li{display:flex;gap:var(--e2);align-items:center;color:var(--suave)}
+.checklist li svg{width:16px;height:16px}
+.checklist li.ok{color:var(--texto)}
+.checklist li.ok svg{color:var(--exito)}
+
+/* barra de acciones fija */
+.barra-guardar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--borde);box-shadow:0 -8px 24px -12px rgba(26,23,22,.12)}
+.barra-guardar .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:var(--e3);padding:var(--e3) var(--e5)}
+.barra-guardar .estado-guardado{color:var(--suave);font-size:var(--t-sm);display:flex;align-items:center;gap:6px}
+.barra-guardar .estado-guardado svg{width:16px;height:16px;color:var(--exito)}
+.barra-guardar .der{margin-left:auto;display:flex;gap:var(--e3)}
+body:not([data-vista="nueva"]) .barra-guardar{display:none}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;background:var(--tinta);color:#fff;padding:var(--e3) var(--e5);border-radius:var(--r-pill);box-shadow:var(--sombra-3);display:flex;align-items:center;gap:var(--e3);font-size:var(--t-sm);transition:all 260ms var(--ease);pointer-events:none;z-index:40}
+.toast.ver{opacity:1;transform:translate(-50%,0)}
+.toast svg.cor{width:14px;height:14px;fill:var(--acento);stroke:none}
+
+/* navegación inferior (celular) */
+.nav-baja{display:none}
+
+/* ───────────── Responsive ───────────── */
+@media (max-width:1000px){
+  .form-grid{grid-template-columns:1fr}
+  .lateral{position:static}
+}
+@media (max-width:760px){
+  .top-in{padding:var(--e3) var(--e4);height:58px}
+  .nav,.link-tienda span{display:none}
+  .link-tienda{padding:var(--e2)}
+  .marca img.mono{height:30px}
+  main{padding:var(--e5) var(--e4) 140px}
+  .cabecera{flex-direction:column;align-items:stretch;gap:var(--e4)}
+  .cabecera h1{font-size:var(--t-2xl)}
+  .cabecera .acciones{margin-left:0}
+  .cabecera .acciones .btn{flex:1}
+  .filtros{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(var(--e4) * -1) var(--e4);padding:0 var(--e4);scrollbar-width:none}
+  .filtros::-webkit-scrollbar{display:none}
+  .chip{flex:none}
+  .buscar{order:-1;margin:0;flex:none;width:100%;display:none}
+  .prendas{grid-template-columns:1fr 1fr;gap:var(--e3)}
+  .prenda .cuerpo{padding:var(--e3)}
+  .prenda h3{font-size:var(--t-md)}
+  .precio{font-size:var(--t-md)}
+  .talles{gap:4px}
+  .talle{min-width:28px;height:24px;padding:0 5px;font-size:11px}
+  .talle small{display:none}
+  .pie-prenda{padding:var(--e2) var(--e3);font-size:var(--t-xs)}
+  .pie-prenda .switch span{display:none}
+  .prenda-nueva{min-height:0;aspect-ratio:auto;grid-column:1/-1;flex-direction:row;padding:var(--e4);justify-content:flex-start;text-align:left}
+  .prenda-nueva .circ{width:44px;height:44px}
+  .prenda-nueva strong{font-size:var(--t-lg)}
+  .bloque{padding:var(--e4)}
+  .bloque-tit p{display:none}
+  .fotos{grid-template-columns:repeat(4,1fr);gap:var(--e2)}
+  .subir small{display:none}
+  .fotos .mini .portada{left:4px;bottom:4px;font-size:9px;padding:0 6px}
+  .fila{grid-template-columns:1fr}
+  .previa-wrap{display:none}
+  .barra-guardar{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+  body[data-vista="nueva"] .nav-baja{display:none}
+  .barra-guardar .in{padding:var(--e2) var(--e4)}
+  .barra-guardar .estado-guardado{display:none}
+  .barra-guardar .der{margin:0;width:100%}
+  .barra-guardar .der .btn{flex:1}
+  .toast{bottom:90px}
+  .nav-baja{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:16;height:64px;background:var(--superficie);border-top:1px solid var(--borde);padding-bottom:env(safe-area-inset-bottom)}
+  .nav-baja a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--tenue);text-decoration:none;position:relative}
+  .nav-baja a[aria-current]{color:var(--tinta);font-weight:600}
+  .nav-baja a[aria-current]::before{content:"";position:absolute;top:0;width:28px;height:2px;background:var(--acento);border-radius:2px}
+  .nav-baja .cuenta{position:absolute;top:8px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--acento);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+}
+</style>
+</head>
+<body data-vista="prendas">
+
+<!-- Íconos lineales (estilo Lucide, trazo 1.6) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-percha" viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3v1"/><path d="M12 9 3 15.5A1.5 1.5 0 0 0 4 18h16a1.5 1.5 0 0 0 1-2.5Z"/></symbol>
+  <symbol id="i-bolsa" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></symbol>
+  <symbol id="i-portada" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-tienda" viewBox="0 0 24 24"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5 12v8h14v-8"/></symbol>
+  <symbol id="i-externo" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-puntos" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 1 1 1-8.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18Z"/><path d="m9.5 13.5 2 2 3.5-3.5"/></symbol>
+  <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20.5s-8-4.7-8-11A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9c0 6.3-8 11-8 11Z"/></symbol>
+  <!-- siluetas de prenda para las fotos de ejemplo -->
+  <symbol id="s-top" viewBox="0 0 100 120"><path fill="rgba(255,255,255,.55)" d="M30 10c4 10 10 14 20 14s16-4 20-14l8 4c-3 16-4 30 0 46-8 6-18 8-28 8s-20-2-28-8c4-16 3-30 0-46Z"/></symbol>
+  <symbol id="s-calza" viewBox="0 0 100 120"><path fill="rgba(255,255,255,.55)" d="M26 6h48l4 18-6 92H58L51 44h-2l-7 72H28l-6-92Z"/></symbol>
+  <symbol id="s-short" viewBox="0 0 100 120"><path fill="rgba(255,255,255,.55)" d="M22 22h56l6 50-26 6-7-28h-2l-7 28-26-6Z"/></symbol>
+  <symbol id="s-remera" viewBox="0 0 100 120"><path fill="rgba(255,255,255,.55)" d="M36 8c3 6 8 9 14 9s11-3 14-9l26 12-9 20-11-5v75H30V35l-11 5-9-20Z"/></symbol>
+  <symbol id="s-buzo" viewBox="0 0 100 120"><path fill="rgba(255,255,255,.55)" d="M38 8c2 8 6 12 12 12s10-4 12-12l24 10 8 60-14 2-6-40v54H26V40l-6 40-14-2 8-60Z"/></symbol>
+  <symbol id="s-conjunto" viewBox="0 0 100 120"><path fill="rgba(255,255,255,.55)" d="M32 6c4 8 10 11 18 11s14-3 18-11l6 3c-2 12-2 20 0 30-7 4-15 5-24 5s-17-1-24-5c2-10 2-18 0-30Z"/><path fill="rgba(255,255,255,.55)" d="M28 52h44l4 14-5 50H58l-7-44h-2l-7 44H29l-5-50Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <a class="marca" href="#prendas" aria-label="Indumentaria Shika · Panel">
+      <img class="mono" src="../assets/marca/monograma.png" alt="">
+      <span class="sep"></span>
+      <span class="rotulo"><img class="firma" src="../assets/marca/firma.png" alt="Indumentaria Shika"><span class="versal">Panel</span></span>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#prendas" aria-current="page"><svg class="i"><use href="#i-percha"/></svg>Prendas</a>
+      <a href="#pedidos"><svg class="i"><use href="#i-bolsa"/></svg>Pedidos <span class="cuenta num">3</span></a>
+      <a href="#portada"><svg class="i"><use href="#i-portada"/></svg>Portada</a>
+      <a href="#datos"><svg class="i"><use href="#i-tienda"/></svg>Datos de la tienda</a>
+    </nav>
+    <div class="der">
+      <a class="link-tienda" href="#"><svg class="i"><use href="#i-externo"/></svg><span>Ver tienda</span></a>
+      <div class="avatar" title="Shika">S</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ═════════ Vista: lista de prendas ═════════ -->
+  <section class="vista activa" id="v-prendas">
+    <div class="cabecera">
+      <div>
+        <h1>Tus <em>prendas</em></h1>
+        <p class="num">12 publicadas · 2 pausadas · 3 talles sin stock</p>
+      </div>
+      <div class="acciones">
+        <a class="btn btn-tinta" href="#nueva"><svg class="i"><use href="#i-mas"/></svg>Cargar prenda</a>
+      </div>
+    </div>
+
+    <div class="filtros" role="toolbar" aria-label="Filtrar prendas">
+      <button class="chip" aria-pressed="true">Todas <b class="num">14</b></button>
+      <button class="chip" aria-pressed="false">Nuevos ingresos <b class="num">4</b></button>
+      <button class="chip" aria-pressed="false">Destacadas <b class="num">3</b></button>
+      <button class="chip" aria-pressed="false">Sale <b class="num">2</b></button>
+      <button class="chip" aria-pressed="false">Con poco stock <b class="num">5</b></button>
+      <button class="chip" aria-pressed="false">Pausadas <b class="num">2</b></button>
+      <label class="buscar"><svg class="i"><use href="#i-buscar"/></svg><input type="search" placeholder="Buscar por nombre…" aria-label="Buscar prenda"></label>
+    </div>
+
+    <div class="prendas" id="lista"></div>
+  </section>
+
+  <!-- ═════════ Vista: nueva prenda ═════════ -->
+  <section class="vista" id="v-nueva">
+    <a class="miga" href="#prendas"><svg class="i"><use href="#i-atras"/></svg>Volver a tus prendas</a>
+    <div class="cabecera">
+      <div>
+        <h1>Nueva <em>prenda</em></h1>
+        <p>Completá lo básico y publicá. Todo lo demás lo podés ajustar después.</p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <!-- 1 · Fotos -->
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">i.</span><h2>Fotos</h2><p>La primera es la portada · arrastrá para ordenar</p></div>
+          <div class="fotos">
+            <div class="mini" style="--tono:var(--tela-salvia)"><svg class="silueta" viewBox="0 0 100 120"><use href="#s-conjunto"/></svg><span class="tag portada">Portada</span><button class="quitar" aria-label="Quitar foto"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="mini" style="--tono:#C2CBB9"><svg class="silueta" viewBox="0 0 100 120"><use href="#s-top"/></svg><button class="quitar" aria-label="Quitar foto"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="mini" style="--tono:#D3DACB"><svg class="silueta" viewBox="0 0 100 120"><use href="#s-calza"/></svg><button class="quitar" aria-label="Quitar foto"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <label class="subir"><svg class="i" style="width:24px;height:24px"><use href="#i-foto"/></svg>Sumar fotos<small>Cámara o galería</small><input type="file" accept="image/*" multiple hidden></label>
+          </div>
+          <div class="nota"><svg class="i"><use href="#i-info"/></svg><span>Las fotos se achican y recortan solas a formato vertical (4:5) para que toda la tienda se vea pareja. Podés subirlas directo desde el celu.</span></div>
+        </section>
+
+        <!-- 2 · Datos -->
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">ii.</span><h2>Datos de la prenda</h2></div>
+          <div class="campo">
+            <label for="nombre">Nombre</label>
+            <input class="input" id="nombre" value="Conjunto Mila" autocomplete="off">
+          </div>
+          <div class="fila">
+            <div class="campo">
+              <label for="cat">Categoría</label>
+              <select class="input" id="cat"><option>Conjuntos</option><option>Tops</option><option>Calzas</option><option>Shorts</option><option>Remeras</option><option>Buzos</option><option>+ Crear categoría</option></select>
+            </div>
+            <div class="campo">
+              <label for="precio">Precio de lista</label>
+              <div class="prefijo"><span>$</span><input class="input num" id="precio" inputmode="numeric" value="42.500"></div>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="desc">Descripción <span style="color:var(--tenue);font-weight:400">· opcional</span></label>
+            <textarea class="input" id="desc">Top y calza tiro alto en lycra suplex. Tela que no transparenta, ideal para entrenar o para el día a día.</textarea>
+            <span class="ayuda">Contá la tela, el calce y cómo se lava. Dos o tres líneas alcanzan.</span>
+          </div>
+        </section>
+
+        <!-- 3 · Talles y stock -->
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">iii.</span><h2>Talles y stock</h2><p class="num">Total: <b id="total-stock">13</b> unidades</p></div>
+          <div class="presets">
+            <button class="chip" aria-pressed="true">XS a XL</button>
+            <button class="chip" aria-pressed="false">Talle único</button>
+            <button class="chip" aria-pressed="false">Numérico (1 al 5)</button>
+          </div>
+          <table class="tabla-talles">
+            <thead><tr><th>Talle</th><th>Estado</th><th>Unidades</th></tr></thead>
+            <tbody id="talles"></tbody>
+          </table>
+          <button class="btn btn-fantasma agregar-talle"><svg class="i"><use href="#i-mas"/></svg>Agregar talle</button>
+        </section>
+
+        <!-- 4 · Colores -->
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">iv.</span><h2>Colores</h2><p>Opcional</p></div>
+          <div class="colores">
+            <span class="color" style="--c:#9DAA92"><i></i>Salvia<button aria-label="Quitar Salvia"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <span class="color" style="--c:#2B2725"><i></i>Negro<button aria-label="Quitar Negro"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <span class="color" style="--c:#D9C3B0"><i></i>Arena<button aria-label="Quitar Arena"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <button class="chip"><svg class="i"><use href="#i-mas"/></svg>Sumar color</button>
+          </div>
+        </section>
+
+        <!-- 5 · Dónde aparece -->
+        <section class="bloque">
+          <div class="bloque-tit"><span class="n">v.</span><h2>Dónde aparece</h2></div>
+          <div class="opciones">
+            <label class="opcion"><input type="checkbox" checked><div><b>Nuevo ingreso</b><span>Sale en la sección "Nuevos ingresos" de la portada.</span></div></label>
+            <label class="opcion"><input type="checkbox"><div><b>Destacada</b><span>Aparece arriba de todo, en la primera fila.</span></div></label>
+            <label class="opcion"><input type="checkbox" id="op-sale"><div><b>En sale</b><span>Muestra el precio anterior tachado.</span></div></label>
+            <div class="precio-sale campo"><label for="psale">Precio en sale</label><div class="prefijo"><span>$</span><input class="input num" id="psale" inputmode="numeric" placeholder="0"></div></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Lateral: vista previa -->
+      <aside class="lateral">
+        <div class="previa-wrap">
+          <div class="previa">
+            <div class="titulo"><span class="versal">Así se ve en la tienda</span></div>
+            <div class="foto" style="--tono:var(--tela-salvia)"><svg class="silueta" viewBox="0 0 100 120"><use href="#s-conjunto"/></svg><div class="etiquetas"><span class="tag nuevo">Nuevo</span></div></div>
+            <h3 id="previa-nombre">Conjunto Mila</h3>
+            <div class="precios"><span class="precio num" id="previa-precio">$42.500</span></div>
+            <div class="transf">Con transferencia: <span class="marcador">[% A CONFIRMAR]</span> off</div>
+            <div class="talles" id="previa-talles"></div>
+          </div>
+        </div>
+        <div class="bloque">
+          <span class="versal" style="color:var(--suave)">Antes de publicar</span>
+          <div class="corazon" style="margin:var(--e3) 0"><svg viewBox="0 0 24 24"><use href="#i-corazon"/></svg></div>
+          <ul class="checklist">
+            <li class="ok"><svg class="i"><use href="#i-check"/></svg>Al menos una foto</li>
+            <li class="ok"><svg class="i"><use href="#i-check"/></svg>Nombre y precio</li>
+            <li class="ok"><svg class="i"><use href="#i-check"/></svg>Stock en algún talle</li>
+            <li><svg class="i"><use href="#i-circulo"/></svg>Guía de talles (opcional)</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<div class="barra-guardar">
+  <div class="in">
+    <span class="estado-guardado"><svg class="i"><use href="#i-nube"/></svg>Borrador guardado hace un momento</span>
+    <div class="der">
+      <a class="btn btn-borde" href="#prendas">Guardar borrador</a>
+      <button class="btn btn-tinta" id="publicar">Publicar prenda</button>
+    </div>
+  </div>
+</div>
+
+<nav class="nav-baja" aria-label="Secciones">
+  <a href="#prendas" aria-current="page"><svg class="i"><use href="#i-percha"/></svg>Prendas</a>
+  <a href="#pedidos"><svg class="i"><use href="#i-bolsa"/></svg><span class="cuenta num">3</span>Pedidos</a>
+  <a href="#portada"><svg class="i"><use href="#i-portada"/></svg>Portada</a>
+  <a href="#datos"><svg class="i"><use href="#i-tienda"/></svg>Tienda</a>
+</nav>
+
+<div class="toast" role="status" aria-live="polite"><svg class="cor" viewBox="0 0 24 24"><use href="#i-corazon"/></svg><span id="toast-txt">Listo, “Conjunto Mila” ya está en la tienda</span></div>
+
+<script>
+// ── Contenido de ejemplo para la maqueta (no son productos reales de Shika) ──
+const prendas = [
+  {n:"Conjunto Mila", c:"Conjuntos", p:42500, tono:"var(--tela-salvia)", s:"conjunto", tags:["nuevo"], fotos:4, t:[["XS",2],["S",4],["M",5],["L",2],["XL",0]]},
+  {n:"Calza Biker Luna", c:"Calzas", p:21900, tono:"var(--tela-noche)", oscura:true, s:"short", tags:["nuevo"], fotos:3, t:[["S",6],["M",8],["L",3],["XL",1]]},
+  {n:"Top Deportivo Arena", c:"Tops", p:18500, tono:"var(--tela-arena)", s:"top", tags:["destacada"], fotos:5, t:[["S",1],["M",3],["L",4]]},
+  {n:"Calza Tiro Alto Olivia", c:"Calzas", p:27800, antes:34500, tono:"var(--tela-rosa)", s:"calza", tags:["sale"], fotos:3, t:[["XS",0],["S",2],["M",0],["L",5],["XL",2]]},
+  {n:"Remera Oversize Nube", c:"Remeras", p:19900, tono:"var(--tela-piedra)", s:"remera", tags:[], fotos:2, t:[["Único",12]]},
+  {n:"Buzo Crop Lía", c:"Buzos", p:36000, tono:"var(--tela-cielo)", s:"buzo", tags:["nuevo"], fotos:4, t:[["S",3],["M",2],["L",1]]},
+  {n:"Short Rib Paloma", c:"Shorts", p:16400, tono:"#E3D5D9", s:"short", tags:[], pausada:true, fotos:2, t:[["S",0],["M",0],["L",0]]},
+];
+const $ = s=>document.querySelector(s);
+const fmt = n=>"$"+n.toLocaleString("es-AR");
+const claseT = u=>u===0?"cero":u<=2?"poco":"";
+
+$("#lista").innerHTML = prendas.map(x=>`
+  <article class="prenda${x.pausada?" pausada":""}">
+    <div class="foto${x.oscura?" oscura":""}" style="--tono:${x.tono}">
+      <svg class="silueta" viewBox="0 0 100 120"><use href="#s-${x.s}"/></svg>
+      <div class="etiquetas">
+        ${x.tags.includes("nuevo")?'<span class="tag nuevo">Nuevo</span>':""}
+        ${x.tags.includes("destacada")?'<span class="tag">Destacada</span>':""}
+        ${x.tags.includes("sale")?'<span class="tag sale">Sale</span>':""}
+        ${x.pausada?'<span class="tag pausa">Pausada</span>':""}
+      </div>
+      <button class="menu-prenda" aria-label="Opciones de ${x.n}"><svg class="i"><use href="#i-puntos"/></svg></button>
+      <span class="fotos-cant num"><svg class="i"><use href="#i-foto"/></svg>${x.fotos}</span>
+    </div>
+    <div class="cuerpo">
+      <span class="cat versal">${x.c}</span>
+      <h3>${x.n}</h3>
+      <div class="precios"><span class="precio num">${fmt(x.p)}</span>${x.antes?`<span class="tachado num">${fmt(x.antes)}</span>`:""}</div>
+      <div class="talles">${x.t.map(([t,u])=>`<span class="talle ${claseT(u)}">${t}<small class="num">${u}</small></span>`).join("")}</div>
+    </div>
+    <div class="pie-prenda">
+      <label class="switch"><input type="checkbox" ${x.pausada?"":"checked"} aria-label="Publicada"><span>${x.pausada?"Pausada":"Publicada"}</span></label>
+      <span class="num">${x.t.reduce((a,[,u])=>a+u,0)} u.</span>
+    </div>
+  </article>`).join("") + `
+  <a class="prenda-nueva" href="#nueva"><span class="circ"><svg class="i"><use href="#i-mas"/></svg></span><span><strong>Cargar prenda</strong><br><span>Sacale fotos y publicala en un minuto</span></span></a>`;
+
+// talles del formulario
+const talles = [["XS",2],["S",4],["M",5],["L",2],["XL",0]];
+function pintarTalles(){
+  $("#talles").innerHTML = talles.map(([t,u],i)=>{
+    const e = u===0?["cero","Sin stock"]:u<=2?["poco","Quedan pocas"]:["ok","Disponible"];
+    return `<tr><td class="t">${t}</td><td><span class="estado ${e[0]}">${e[1]}</span></td>
+      <td><span class="stepper"><button data-i="${i}" data-d="-1" aria-label="Restar ${t}"><svg class="i"><use href="#i-menos"/></svg></button><output class="num">${u}</output><button data-i="${i}" data-d="1" aria-label="Sumar ${t}"><svg class="i"><use href="#i-mas"/></svg></button></span></td></tr>`}).join("");
+  $("#total-stock").textContent = talles.reduce((a,[,u])=>a+u,0);
+  $("#previa-talles").innerHTML = talles.map(([t,u])=>`<span class="talle ${u===0?"cero":""}">${t}</span>`).join("");
+}
+pintarTalles();
+$("#talles").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  const i=+b.dataset.i; talles[i][1]=Math.max(0,talles[i][1]+ +b.dataset.d); pintarTalles();
+});
+$("#nombre").addEventListener("input",e=>$("#previa-nombre").textContent=e.target.value||"Sin nombre");
+$("#precio").addEventListener("input",e=>{const n=+e.target.value.replace(/\D/g,"");$("#previa-precio").textContent=n?fmt(n):"$ —"});
+document.querySelectorAll(".filtros .chip, .presets .chip").forEach(c=>c.addEventListener("click",()=>{
+  c.parentElement.querySelectorAll(".chip").forEach(o=>o.setAttribute("aria-pressed","false")); c.setAttribute("aria-pressed","true");
+}));
+
+// navegación entre vistas
+function ir(){
+  const v = location.hash==="#nueva"?"nueva":"prendas";
+  document.body.dataset.vista=v;
+  document.querySelectorAll(".vista").forEach(s=>s.classList.toggle("activa",s.id==="v-"+v));
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange",ir); ir();
+
+$("#publicar").addEventListener("click",()=>{
+  $("#toast-txt").textContent=`Listo, “${$("#nombre").value}” ya está en la tienda`;
+  const t=$(".toast"); t.classList.add("ver"); setTimeout(()=>{t.classList.remove("ver"); location.hash="#prendas"},2200);
+});
+</script>
+</body>
+</html>
